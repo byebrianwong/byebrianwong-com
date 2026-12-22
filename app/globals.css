@@ -610,18 +610,12 @@ h1 .pop { color: #ffd23f; }
 
 /* ===================== WINTER VILLAGE (/winter) =====================
    A full-screen 3D village (components/winter). The canvas fills .wv-stage;
-   everything else here is paper laid over it: the title tag, the hint, the
-   hover tag, the keyboard directory and the app cards. */
+   everything else here is paper laid over it: the hint, the hover tag,
+   the keyboard directory and the app cards. */
 .wv { position: fixed; inset: 0; z-index: 1; overflow: hidden; background: #c7cde6; color: #2a2230;
   font-family: "Inter Tight", system-ui, -apple-system, sans-serif; }
 .wv-stage { position: absolute; inset: 0; }
 .wv-canvas { display: block; width: 100%; height: 100%; touch-action: none; outline: none; }
-.wv-title { position: absolute; z-index: 3; top: max(14px, env(safe-area-inset-top)); left: max(16px, env(safe-area-inset-left));
-  max-width: min(330px, calc(100vw - 200px)); padding: 13px 18px 15px; background: #fbf6ea; border-radius: 4px 12px 12px 4px;
-  box-shadow: 0 2px 0 rgba(0,0,0,.06), 0 14px 30px -16px rgba(20,20,40,.55); transform: rotate(-1.2deg); transform-origin: 0 0; pointer-events: none; }
-.wv-eyebrow { margin: 0 0 6px; font: 600 11px/1 "Inter Tight", system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #8a5a3b; }
-.wv-title h1 { margin: 0; font: 800 clamp(24px, 3.2vw, 34px)/1 "Bricolage Grotesque", system-ui, sans-serif; letter-spacing: -.01em; color: #2a2230; text-shadow: none; }
-.wv-title p:last-child { margin: 8px 0 0; font-size: 14px; line-height: 1.45; color: #4a4152; text-wrap: pretty; }
 .wv-loading { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; font: 400 34px/1 "Caveat Brush", cursive; color: #4c5670; pointer-events: none; }
 .wv-hint { position: absolute; z-index: 3; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%); margin: 0;
   padding: 8px 16px 9px; border-radius: 999px; background: rgba(251,246,234,.92); font: 500 14px/1.25 "Inter Tight", system-ui, sans-serif;
@@ -648,7 +642,6 @@ h1 .pop { color: #ffd23f; }
   background: #c7cde6; box-shadow: inset 0 0 0 1.5px rgba(0,0,0,.18); }
 .wv-tag b { display: block; font: 400 25px/1 "Caveat Brush", cursive; color: color-mix(in srgb, var(--acc, #2a2230) 70%, #2a2230); }
 .wv-tag > span { display: block; margin-top: 3px; font: 500 13px/1.3 "Inter Tight", system-ui, sans-serif; }
-.wv-tag em { display: block; margin-top: 7px; font: 600 11px/1 "Inter Tight", system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; opacity: .55; font-style: normal; }
 
 /* a list of every building for keyboard and screen reader visitors; it appears when it gets focus */
 .wv-dir { position: absolute; z-index: 5; left: max(16px, env(safe-area-inset-left)); bottom: max(16px, env(safe-area-inset-bottom));
@@ -726,11 +719,6 @@ h1 .pop { color: #ffd23f; }
 }
 @media (max-width: 560px) {
   .wv-hint { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 58px); max-width: calc(100vw - 32px); }
-}
-/* phones, upright or on their side: a smaller title tag, so it covers less of the village */
-@media (max-width: 560px), (max-height: 500px) {
-  .wv-title { padding: 10px 14px 12px; }
-  .wv-title p:last-child { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

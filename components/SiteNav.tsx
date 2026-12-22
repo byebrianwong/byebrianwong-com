@@ -9,7 +9,8 @@ import { ABOUT_CARD_HREF, ABOUT_ID, openVillageCard } from "./winter/openCard";
 
 /**
  * Persistent site chrome shown on every page (rendered from the root layout):
- * a style switcher, an "About Brian" link and a GitHub link. The About link
+ * a style switcher (when there's more than one style to pick), an "About
+ * Brian" link and a GitHub link. The About link
  * goes to /about, except in the winter village, where it opens the village's
  * own About card (the cabin's) without leaving the page. On the arcade
  * (and pages that aren't a style, like /about) the buttons match the arcade's

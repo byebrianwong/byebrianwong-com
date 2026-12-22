@@ -9,10 +9,15 @@ import StyleSwitcher from './StyleSwitcher';
  * one entry per style; the style you're in is ticked. The Winter Village is
  * the home page ("/"), where the nav is drawn as paper (`data-skin="winter"`);
  * the arcade lives at /arcade.
+ *
+ * The arcade is hidden from the live site for now, which leaves one style, so
+ * the nav shows no button. These stories pass in every style, hidden ones
+ * included, to keep the menu tested until the arcade comes back.
  */
 const meta = {
   component: StyleSwitcher,
   tags: ['ai-generated'],
+  args: { styles: SITE_STYLES },
   parameters: { layout: 'fullscreen', nextjs: { appDirectory: true, navigation: { pathname: '/arcade' } } },
   // The menu is positioned against the fixed .site-nav cluster, so stories render inside one.
   decorators: [
@@ -64,6 +69,15 @@ export const OpenInVillage: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
     await openMenu(canvasElement, userEvent);
     await expect(canvas.getByRole('link', { name: /winter village/i })).toHaveAttribute('aria-current', 'page');
+  },
+};
+
+/** With one style there's nothing to switch between, so there's no button. This is the live site while the arcade is hidden. */
+export const OneStyle: Story = {
+  args: { styles: SITE_STYLES.slice(0, 1) },
+  parameters: { chromatic: { disableSnapshot: true } },
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByRole('button')).toBeNull();
   },
 };
 
