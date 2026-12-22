@@ -68,7 +68,7 @@ type Story = StoryObj<typeof meta>;
 export const Village: Story = {
   play: async ({ canvas, canvasElement }) => {
     await started(canvasElement);
-    await waitFor(() => expect(canvas.getByRole('heading', { level: 1, name: /winter village/i })).toBeVisible());
+    await expect(canvas.getByRole('heading', { level: 1, name: /winter village/i })).toBeInTheDocument();
     const nav = canvas.getByRole('navigation', { name: /places in the village/i });
     await expect(nav.querySelectorAll('button')).toHaveLength(SPOTS.length);
   },

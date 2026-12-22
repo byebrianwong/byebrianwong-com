@@ -2,11 +2,16 @@
 
 Brian's portfolio: a bit about him, and every app and game he's built. The site
 comes in more than one style. Each style is its own page that shows the same
-things in a different world. The Winter Village is the home page (`/`). The
-palette button in the nav switches styles; a visitor who picks the arcade
-there is remembered (in their browser's localStorage), and `/` sends them to
-it on later visits. Only picking from the menu counts, not landing on a
-style's page from a link.
+things in a different world. The Winter Village is the home page (`/`).
+
+The App Arcade is hidden for now. Its code is all still here, but `/arcade`
+redirects to `/`. To bring it back, remove `hidden: true` from its entry in
+`lib/siteStyle.ts`.
+
+When there's more than one style to pick, a palette button in the nav switches
+styles. A visitor who picks one there is remembered (in their browser's
+localStorage), and `/` sends them to it on later visits. Only picking from the
+menu counts, not landing on a style's page from a link.
 
 ## Winter Village (`/`)
 
@@ -62,7 +67,7 @@ the visitor clicks or presses a key, so the music fades in on that first
 gesture. The button in the bottom-right corner turns it off, and that's
 remembered.
 
-## The App Arcade (`/arcade`)
+## The App Arcade (`/arcade`, hidden for now)
 
 A booster-pack arcade portfolio. The arcade opens on one sealed 3D booster pack.
 Click it and it tears open, and every app card flies out into a grid, flipping
@@ -121,14 +126,14 @@ npm run start
   from the old two-pack layout (`#/pack/...`) still resolve.
 - `lib/sound.ts` — synthesized arcade SFX (Web Audio, no asset files)
 - `lib/siteStyle.ts`: the list of styles, the visitor's remembered choice, and the
-  script in `<head>` that sends "/" to it before the page paints (and sends old
-  arcade links like `/#/cards` to `/arcade`)
+  script in `<head>` that sends "/" to it before the page paints (and, unless the
+  arcade is hidden, sends old arcade links like `/#/cards` to `/arcade`)
 - `next.config.mjs`: redirects `/winter`, where the village first lived, to `/`
 - `components/StyleSwitcher.tsx`: the palette button and style menu in the nav
 - `components/AboutBio.tsx`: Brian's bio, shared by the About page and the village's cabin
 - `app/page.tsx` and `components/winter/`: the winter village (`app/arcade/page.tsx` is the arcade)
-  - `WinterVillage.tsx`: the page; owns everything you read (title, hover tag,
-    cards, keyboard directory) and the card URLs
+  - `WinterVillage.tsx`: the page; owns everything you read (hover tag, cards,
+    keyboard directory) and the card URLs
   - `WinterCard.tsx`: the paper card for an app or the cabin
   - `spots.ts`: every place you can step into (each app, plus the cabin)
   - `openCard.ts`: how the nav's About button asks the village to open the cabin's card
@@ -157,7 +162,8 @@ the camera only slides, so a building hidden behind another stays hidden.
 
 Add an entry to `SITE_STYLES` in `lib/siteStyle.ts` and make its page at the
 entry's `path`. It appears in the style menu automatically, and "/" remembers
-it when a visitor picks it there. To give the nav buttons its look, style
+it when a visitor picks it there. Set `hidden: true` on an entry to take a style
+off the site without deleting it. To give the nav buttons its look, style
 `.site-nav[data-skin="<id>"]` in `app/globals.css`.
 
 ## Deploy (Vercel)

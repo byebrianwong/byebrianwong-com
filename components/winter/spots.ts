@@ -21,7 +21,7 @@ export interface Spot {
   accent: string;
 }
 
-const ABOUT_SPOT: Spot = { id: ABOUT_ID, name: "About Brian", tagline: "Who built this village", accent: "#c8463d" };
+const ABOUT_SPOT: Spot = { id: ABOUT_ID, name: "About Brian", tagline: "Hello friends!", accent: "#c8463d" };
 
 /** Every spot, apps first in their data order, then the cabin. */
 export const SPOTS: Spot[] = [...VILLAGE_APPS.map(({ id, name, tagline, accent }) => ({ id, name, tagline, accent })), ABOUT_SPOT];

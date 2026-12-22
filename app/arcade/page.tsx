@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
+import { redirect } from "next/navigation";
 import Arcade from "@/components/Arcade";
+import { DEFAULT_STYLE, VISIBLE_STYLES } from "@/lib/siteStyle";
 
 export const metadata: Metadata = {
   title: "Brian Wong — The App Arcade",
@@ -17,5 +19,8 @@ export const viewport: Viewport = {
 };
 
 export default function ArcadePage() {
+  // While the arcade is hidden (lib/siteStyle.ts), old links to it open the home page. Browsers
+  // carry the #/card/... part of a link across the redirect, so the village opens that card.
+  if (!VISIBLE_STYLES.some((s) => s.id === "arcade")) redirect(DEFAULT_STYLE.path);
   return <Arcade />;
 }

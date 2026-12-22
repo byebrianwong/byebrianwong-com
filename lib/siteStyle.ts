@@ -20,12 +20,21 @@ export interface SiteStyle {
   path: string;
   /** The About page's button back into this style. */
   enter: string;
+  /**
+   * True takes the style off the site without deleting it: it leaves the style
+   * menu, "/" stops sending returning visitors to it, and its own page sends
+   * people to "/". Remove `hidden` to bring the style back.
+   */
+  hidden?: boolean;
 }
 
 export const SITE_STYLES: SiteStyle[] = [
   { id: "winter", name: "Winter Village", blurb: "Wander a papier-mâché winter town", path: "/", enter: "BACK TO THE VILLAGE" },
-  { id: "arcade", name: "The App Arcade", blurb: "Rip open a booster pack of app cards", path: "/arcade", enter: "ENTER THE ARCADE" },
+  { id: "arcade", name: "The App Arcade", blurb: "Rip open a booster pack of app cards", path: "/arcade", enter: "ENTER THE ARCADE", hidden: true },
 ];
+
+/** The styles a visitor can get to. */
+export const VISIBLE_STYLES = SITE_STYLES.filter((s) => !s.hidden);
 
 /** What a new visitor sees. */
 export const DEFAULT_STYLE = SITE_STYLES[0];
@@ -43,11 +52,11 @@ export function styleForPath(pathname: string | null | undefined): SiteStyle | u
   return SITE_STYLES.find((s) => s.path === clean);
 }
 
-/** The style this visitor picked, or null if they never picked one (or storage is blocked). */
+/** The style this visitor picked, or null if they never picked one, it's hidden now, or storage is blocked. */
 export function readStyle(): SiteStyle | null {
   try {
     const id = window.localStorage.getItem(STYLE_KEY);
-    return SITE_STYLES.find((s) => s.id === id) ?? null;
+    return VISIBLE_STYLES.find((s) => s.id === id) ?? null;
   } catch {
     return null;
   }
@@ -62,6 +71,9 @@ export function saveStyle(id: SiteStyleId) {
   }
 }
 
+/** The arcade's path, or null while it's hidden. */
+const ARCADE_PATH = VISIBLE_STYLES.find((s) => s.id === "arcade")?.path ?? null;
+
 /**
  * Runs in <head> before "/" paints:
  * - A visitor who picked another style is sent there straight away, so the
@@ -69,11 +81,15 @@ export function saveStyle(id: SiteStyleId) {
  * - Old arcade links to its card grid or packs (`/#/cards`, `/#/pack/...`,
  *   from when the arcade owned "/") go to the arcade. Card links
  *   (`/#/card/<app>`) stay: the village opens the same app's card.
+ *
+ * Hidden styles are left out of both. A hidden style's page redirects to "/",
+ * so sending anyone there from "/" would loop forever.
  */
 export const STYLE_BOOT_SCRIPT = `(function(){try{
 if(location.pathname!=="/")return;
-if(/^#\\/(cards|packs?)(\\/|$)/.test(location.hash)){location.replace(${JSON.stringify(SITE_STYLES.find((s) => s.id === "arcade")!.path)}+location.search+location.hash);return;}
+var a=${JSON.stringify(ARCADE_PATH)};
+if(a&&/^#\\/(cards|packs?)(\\/|$)/.test(location.hash)){location.replace(a+location.search+location.hash);return;}
 if(location.hash)return;
-var p=${JSON.stringify(Object.fromEntries(SITE_STYLES.map((s) => [s.id, s.path])))}[localStorage.getItem(${JSON.stringify(STYLE_KEY)})];
+var p=${JSON.stringify(Object.fromEntries(VISIBLE_STYLES.map((s) => [s.id, s.path])))}[localStorage.getItem(${JSON.stringify(STYLE_KEY)})];
 if(p&&p!=="/")location.replace(p+location.search);
 }catch(e){}})();`;

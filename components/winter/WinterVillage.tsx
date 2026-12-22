@@ -15,9 +15,9 @@ import WinterCard from "./WinterCard";
  * above, where every app is a building and the log cabin is About.
  *
  * The 3D scene (./scene) only draws; this component owns everything you read:
- * the title, the hover tag, the cards, and a keyboard directory of every
- * building (hidden until it gets focus; shown outright if the browser can't
- * draw WebGL). An open card gets its own URL, `#/card/<app>` or `#/about`, the
+ * the hover tag, the cards, and a keyboard directory of every building
+ * (hidden until it gets focus; shown outright if the browser can't draw
+ * WebGL). An open card gets its own URL, `#/card/<app>` or `#/about`, the
  * same card links the arcade uses, so back closes it and a link can be shared.
  *
  * Quiet carols play in the background (./music). Browsers keep a page silent
@@ -183,11 +183,8 @@ export default function WinterVillage() {
     <main className="wv" data-status={status}>
       <div ref={host} className="wv-stage" />
 
-      <header className="wv-title">
-        <p className="wv-eyebrow">Brian Wong</p>
-        <h1>Winter Village</h1>
-        <p>Every building here is an app or game I made. Look around, then step inside.</p>
-      </header>
+      {/* Not drawn on the page, but screen readers still need a heading that says where they are. */}
+      <h1 className="sr-only">Brian Wong — Winter Village</h1>
 
       {status === "loading" && <div className="wv-loading">Folding the village&hellip;</div>}
 
@@ -207,10 +204,6 @@ export default function WinterVillage() {
           <>
             <b>{lit.name}</b>
             <span>{lit.tagline}</span>
-            <em>
-              <span className="pointer-fine">Click</span>
-              <span className="pointer-coarse">Tap</span> to step inside
-            </em>
           </>
         )}
       </div>
