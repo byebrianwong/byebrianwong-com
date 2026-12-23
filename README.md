@@ -42,9 +42,10 @@ building, and opens to show the app's footage, what it is, and a PLAY or LAUNCH
 button. Closing it folds the card back into the building. An open card has its
 own URL (`/#/card/<app>`, `/#/about`), the same card links the arcade uses.
 
-On a computer the card also has a TRY IT HERE button. It runs the live app (in an
-iframe) on a sheet over the card. While it's open the music stops and the village
-isn't drawn, so the app gets the graphics chip to itself.
+The card also has a TRY IT HERE button. It runs the live app (in an iframe) on a
+sheet over the card; on a phone the sheet fills the screen. While it's open the
+music stops and the village isn't drawn, so the app gets the graphics chip to
+itself.
 
 Keyboard and screen reader visitors get a list of every building that appears
 when it gets focus; browsers without WebGL see that list instead of the village.

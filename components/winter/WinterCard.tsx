@@ -282,7 +282,8 @@ function Go({ app }: { app: AppCard }) {
       aria-label={`${app.game ? "Play" : "Launch"} ${app.name} (opens in a new tab)`}
     >
       <b>{app.game ? "PLAY" : "LAUNCH"}</b>
-      <span>{where} ↗</span>
+      <span className="wv-where">{where} ↗</span>
+      <span className="wv-newtab">new tab ↗</span>
     </a>
   );
 }

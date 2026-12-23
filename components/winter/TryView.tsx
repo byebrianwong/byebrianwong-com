@@ -5,7 +5,8 @@ import type { AppCard } from "@/lib/apps";
 
 /**
  * The live app, running on a sheet of paper that covers its card in the winter
- * village. It's the real site in an iframe, so everything in it works.
+ * village. It's the real site in an iframe, so everything in it works. On a
+ * phone it fills the screen.
  *
  * The bar above the app always shows a way back, a link to the full site and
  * Close. It has to stay on screen: once the visitor clicks into the app, key
@@ -53,7 +54,7 @@ export default function TryView({
           </button>
           <h2 id={titleId}>{app.name}</h2>
           <a className="wv-sheet-btn" href={app.link} target="_blank" rel="noopener noreferrer" aria-label={`Open the full ${app.name} site (opens in a new tab)`}>
-            Open full site <span aria-hidden="true">↗</span>
+            Full site <span aria-hidden="true">↗</span>
           </a>
           <button type="button" className="wv-sheet-btn" onClick={onClose}>
             Close <span aria-hidden="true">✕</span>
