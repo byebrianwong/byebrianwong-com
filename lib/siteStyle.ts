@@ -29,7 +29,7 @@ export interface SiteStyle {
 }
 
 export const SITE_STYLES: SiteStyle[] = [
-  { id: "winter", name: "Winter Village", blurb: "Wander a papier-mâché winter town", path: "/", enter: "BACK TO THE VILLAGE" },
+  { id: "winter", name: "Winter Village", blurb: "Explore a winter town in a pop-up book", path: "/", enter: "BACK TO THE VILLAGE" },
   { id: "arcade", name: "The App Arcade", blurb: "Rip open a booster pack of app cards", path: "/arcade", enter: "ENTER THE ARCADE", hidden: true },
 ];
 

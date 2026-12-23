@@ -22,7 +22,7 @@ const meta = {
   // The menu is positioned against the fixed .site-nav cluster, so stories render inside one.
   decorators: [
     (Story, { parameters }) => (
-      <div style={{ minHeight: 340, background: parameters.skin === 'winter' ? '#c7cde6' : '#4c1d95' }}>
+      <div style={{ minHeight: 340, background: parameters.skin === 'winter' ? '#1b524e' : '#4c1d95' }}>
         <nav className="site-nav" data-skin={parameters.skin ?? 'arcade'}>
           <Story />
         </nav>

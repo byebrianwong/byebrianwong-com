@@ -2,12 +2,13 @@
 // building throws one in from the bottom of the screen, and whatever it lands
 // on reacts: villagers fall over, trees shake their snow off, lamps sputter
 // out, the ice sends it skidding. This module throws and flies the balls and
-// owns the little effects; the village says what each thing is and how it
-// reacts (see `VillageScene.build`).
+// owns the little effects; the book says what each thing is and how it
+// reacts (see ./book.ts).
 
 import * as THREE from "three";
-import type { Actor, Ctx } from "./builders";
-import { C, TAU, birdCanvas, clamp, flakeCanvas, noteCanvas, puffCanvas, rng, starCanvas, woofCanvas } from "./paper";
+import { P, geo, type Craft } from "./craft";
+import type { Actor } from "./nature";
+import { TAU, birdCanvas, clamp, flakeCanvas, noteCanvas, puffCanvas, rng, starCanvas, woofCanvas } from "./paper";
 
 /** Something a snowball can land on. */
 export interface Target {
@@ -15,9 +16,7 @@ export interface Target {
   hit(at: THREE.Vector3, dir: THREE.Vector3): void;
   /** Something that moves: the ball keeps aiming at it while it's in the air. */
   follow?: THREE.Object3D;
-  /** A paper cutout: only the drawn part counts, not the clear margin around it. */
-  cut?: boolean;
-  /** Lies flat under everything (the snow, the ice), so it never stands in front of a building. */
+  /** Lies flat under everything (the pages, the ice), so it never stands in front of a building. */
   floor?: boolean;
 }
 
@@ -32,7 +31,8 @@ const SPARKS: Record<Spark, [() => HTMLCanvasElement, number, number]> = {
 
 const GRAVITY = 9.8;
 const BALL_R = 0.2;
-const shown = (o: THREE.Object3D | null) => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
+/** Whether something, and everything it's part of, is being drawn. */
+export const shown = (o: THREE.Object3D | null) => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
 
 export class Play {
   private fx: Fx[] = [];
@@ -45,10 +45,9 @@ export class Play {
   private lumps: THREE.Mesh[] = [];
   private lumpN = 0;
   private busy = new WeakSet<object>();
-  private alpha = new WeakMap<HTMLCanvasElement, Uint8ClampedArray>();
   private R = rng(77);
 
-  constructor(private c: Ctx, private camera: THREE.Camera, private host: HTMLElement) {}
+  constructor(private k: Craft, private scene: THREE.Scene, private camera: THREE.Camera, private host: HTMLElement) {}
 
   /* ---------- what can be hit ---------- */
 
@@ -66,13 +65,13 @@ export class Play {
     ray.far = dist;
     const hits = ray.intersectObjects(this.solids, false);
     ray.far = far;
-    return hits.some((h) => shown(h.object) && (!(h.object.userData.target as Target).cut || this.solid(h)));
+    return hits.some((h) => shown(h.object));
   }
 
   /** An invisible box standing on `parent`'s origin, so something small or thin (a villager, a lamp) is easy to hit. */
   box(parent: THREE.Object3D, w: number, h: number, d = w) {
-    const geo = this.c.k.geo(`hitbox${w}|${h}|${d}`, () => new THREE.BoxGeometry(w, h, d).translate(0, h / 2, 0));
-    const m = new THREE.Mesh(geo, this.c.k.memo("hitbox", () => new THREE.MeshBasicMaterial()));
+    const shape = this.k.memo(`hitbox${w}|${h}|${d}`, () => new THREE.BoxGeometry(w, h, d).translate(0, h / 2, 0));
+    const m = new THREE.Mesh(shape, this.k.memo("hitbox", () => new THREE.MeshBasicMaterial()));
     m.visible = false; m.userData.box = true; parent.add(m);
     return m;
   }
@@ -91,44 +90,38 @@ export class Play {
     }
     // In from just below the bottom of the screen, on the side the click was.
     const side = clamp(at.clone().project(this.camera).x, -1, 1);
-    const from = new THREE.Vector3(side * 0.9, -1.35, -4).applyMatrix4(this.camera.matrixWorld);
+    // Up close there's less room, so it starts nearer the glass.
+    const far = this.camera.getWorldPosition(new THREE.Vector3()).distanceTo(at), z = clamp(far * 0.4, 0.6, 4);
+    const from = new THREE.Vector3(side * 0.225 * z, -0.34 * z, -z).applyMatrix4(this.camera.matrixWorld);
     const dist = from.distanceTo(at), lift = 1 + dist * 0.025;
     // The arc peaks two thirds of the way there: any earlier and, this close to the camera, it fills the top of the screen.
-    this.fly(from, to, clamp(0.3 + dist * 0.011, 0.4, 0.85), (u) => lift * 6.75 * u * u * (1 - u), (p, dir) => t.hit(p, dir));
+    this.fly(from, to, clamp(0.3 + dist * 0.011, 0.4, 0.85), (u) => lift * 6.75 * u * u * (1 - u), (p, dir) => t.hit(p, dir), clamp(far / 45, 0.6, 1.5));
   }
 
-  /** The nearest target under the ray, skipping hidden things and the clear margins of cutouts. */
+  /** The nearest target under the ray, skipping hidden things. */
   private pick(ray: THREE.Raycaster) {
     for (const h of ray.intersectObjects(this.targets, false)) {
-      if (!(h.object.visible || h.object.userData.box) || !shown(h.object.parent)) continue;
-      if ((h.object.userData.target as Target).cut && !this.solid(h)) continue;
-      return h;
+      if ((h.object.visible || h.object.userData.box) && shown(h.object.parent)) return h;
     }
     return null;
   }
 
-  private solid(h: THREE.Intersection) {
-    const map = ((h.object as THREE.Mesh).material as THREE.MeshStandardMaterial).map, cv = map?.image as HTMLCanvasElement | undefined;
-    if (!cv?.getContext || !h.uv) return true;
-    let a = this.alpha.get(cv);
-    if (!a) { a = cv.getContext("2d")!.getImageData(0, 0, cv.width, cv.height).data; this.alpha.set(cv, a); }
-    const x = Math.min(cv.width - 1, Math.floor(h.uv.x * cv.width)), y = Math.min(cv.height - 1, Math.floor((1 - h.uv.y) * cv.height));
-    return a[(y * cv.width + x) * 4 + 3] > 127;
+  /** A ball of snow, in the village's paper. */
+  private snow(key: string, make: () => THREE.BufferGeometry) {
+    const m = new THREE.Mesh(this.k.memo("snow" + key, () => { const b = this.k.bake(); b.add(make(), P.snow); return b.geometry(); }), this.k.paper);
+    m.castShadow = m.receiveShadow = true; this.scene.add(m);
+    return m;
   }
-
-  private ball() {
+  private ball(size = 1) {
     let b = this.balls.find((m) => !m.visible);
-    if (!b) {
-      b = new THREE.Mesh(this.c.S.sph(BALL_R, 0.025, 3), this.c.k.paint(C.snow));
-      b.castShadow = true; this.c.scene.add(b); this.balls.push(b);
-    }
-    b.visible = true; b.scale.setScalar(1);
+    if (!b) { b = this.snow("ball", () => geo.ball(BALL_R, 0.03, 3, 14, 10)); this.balls.push(b); }
+    b.visible = true; b.scale.setScalar(size);
     return b;
   }
 
   /** Fly a ball from `from` to wherever `to` says (asked every frame), raised by `arc(u)` along the way, then call `land`. */
-  private fly(from: THREE.Vector3, to: () => THREE.Vector3, dur: number, arc: (u: number) => number, land: (at: THREE.Vector3, dir: THREE.Vector3) => void) {
-    const b = this.ball();
+  private fly(from: THREE.Vector3, to: () => THREE.Vector3, dur: number, arc: (u: number) => number, land: (at: THREE.Vector3, dir: THREE.Vector3) => void, size = 1) {
+    const b = this.ball(size);
     let t = 0;
     this.flying++;
     this.fx.push((dt) => {
@@ -187,8 +180,9 @@ export class Play {
     if (!pool) {
       const [draw, n, aspect] = SPARKS[kind];
       const list = Array.from({ length: n }, () => {
-        const s = this.c.k.sprite(draw(), 1);
-        s.visible = false; s.userData.aspect = aspect; this.c.scene.add(s);
+        // Each spark fades and turns on its own, so each needs its own material.
+        const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.k.tex(draw()), transparent: true, depthWrite: false }));
+        s.visible = false; s.userData.aspect = aspect; this.scene.add(s);
         return s;
       });
       pool = { list, i: 0 };
@@ -236,8 +230,7 @@ export class Play {
     const i = this.lumpN++ % 12;
     let m = this.lumps[i];
     if (!m) {
-      m = new THREE.Mesh(this.c.S.sph(0.26, 0.05, 5, true), this.c.k.paint(C.snow));
-      m.castShadow = true; m.receiveShadow = true; this.c.scene.add(m); this.lumps[i] = m;
+      m = this.snow("lump", () => geo.dome(0.26, 0.06, 5, 16, 6)); this.lumps[i] = m;
     }
     const me = {};
     m.userData.owner = me; m.visible = true; m.position.copy(at); m.rotation.y = this.R() * TAU;
@@ -293,22 +286,6 @@ export class Play {
       o.rotation.z = amp * Math.sin(t * freq) * Math.exp(-t * decay);
       if (t < 1.6) return true;
       o.rotation.z = 0;
-      return false;
-    });
-  }
-
-  /** Squash and stretch a building the way papier-mâché gives when something hits it. */
-  squash(g: THREE.Object3D) {
-    const me = {};
-    g.userData.squash = me;
-    let t = 0;
-    this.fx.push((dt) => {
-      if (g.userData.squash !== me) return false;
-      t += dt;
-      const k = Math.sin(t * 15) * Math.exp(-t * 5) * 0.08;
-      g.scale.set(1 + k * 0.6, 1 - k, 1 + k * 0.6);
-      if (t < 1.3) return true;
-      g.scale.setScalar(1);
       return false;
     });
   }
@@ -380,17 +357,16 @@ export class Play {
 
   /** A little red bird startled out of a tree, flapping off into the distance. */
   bird(from: THREE.Vector3) {
-    const { k, scene } = this.c, frames = [k.label(birdCanvas(true)), k.label(birdCanvas(false))];
-    const m = k.cutout(birdCanvas(true), 0.42, { center: true }), dir = this.R() < 0.5 ? -1 : 1;
-    const v = new THREE.Vector3(dir * 2.6, 1.4, -1.6);
-    m.scale.x = dir; m.position.copy(from); scene.add(m);
+    const dir = this.R() < 0.5 ? -1 : 1, v = new THREE.Vector3(dir * 2.6, 1.4, -1.6), g = new THREE.Group();
+    const wings = [true, false].map((up) => this.k.figure(birdCanvas(up), 0.42, { depth: 0.04, center: true }));
+    g.add(...wings); g.rotation.y = dir > 0 ? 0 : Math.PI; g.position.copy(from); this.scene.add(g);
     let t = 0;
     this.fx.push((dt) => {
       t += dt;
-      m.position.addScaledVector(v, dt); v.y += dt * 0.5;
-      m.material = frames[Math.floor(t * 11) % 2];
+      g.position.addScaledVector(v, dt); v.y += dt * 0.5;
+      wings.forEach((w, i) => { w.visible = Math.floor(t * 11) % 2 === i; });
       if (t < 4) return true;
-      scene.remove(m);
+      this.scene.remove(g);
       return false;
     });
   }
@@ -398,7 +374,7 @@ export class Play {
   /** The dog's bark, in a speech bubble that floats over it. */
   woof(dog: THREE.Object3D) {
     this.spark("woof", 1.4, (s, age) => {
-      s.position.copy(dog.position); s.position.x += 0.4; s.position.y += 1.05 + age * 0.15;
+      dog.getWorldPosition(s.position); s.position.x += 0.4; s.position.y += 1.05 + age * 0.15;
       const k = Math.min(1, age * 9);
       s.scale.set(0.95 * k * s.userData.aspect + 0.001, 0.95 * k + 0.001, 1); s.material.opacity = clamp((1.4 - age) / 0.3, 0, 1);
     });
@@ -407,6 +383,7 @@ export class Play {
   dispose() {
     this.host.querySelectorAll(".wv-splat").forEach((e) => e.remove());
     this.fx.length = 0;
+    for (const pool of this.pools.values()) for (const s of pool.list) s.material.dispose();
   }
 }
 

@@ -15,38 +15,42 @@ menu counts, not landing on a style's page from a link.
 
 ## Winter Village (`/`)
 
-A papier-mâché winter village seen from far above. Buildings, hills and the ice
-rink are lumpy papier-mâché shapes with real 3D light and shadow (three.js);
-the villagers and trees are flat paper cutouts standing in the scene. People
-skate on the rink, sled down a hill, throw snowballs and sing carols, and
-smoke rises from the chimneys. Moving the mouse pans the camera across the
-village (dragging on touch screens, arrow keys on a keyboard). The scroll
-wheel zooms in and out a little (pinching on touch screens, + and - on a
-keyboard). Ctrl + scroll is left alone so the browser's own page zoom still
-works. On a phone the camera stays close enough that the village isn't tiny,
-and the name signs grow so they can be read; dragging moves the village with
-the finger.
+A pop-up book, open on a cutting mat, drawn in 3D (three.js). The village stands
+up out of its pages: buildings made of thick cut card, a frozen pond with
+skaters, trees, mountains, and people out for a walk. The book opens and
+everything folds up out of it when the page loads. Pulling the paper tab beside
+the book closes it, and pulling it again opens it.
 
-Every app has a building that hints at what it does: a camera kiosk for Wonder
-Lens, a cereal-box shop, a beehive gift shop for Regibee, an observatory for
-EDM Atlas, a library of stacked books, a podium with someone proudly on the #2
-spot, a clock tower, a record shop, a lighthouse with a magnifying-glass lamp,
-and a nursery with a growth chart. The log cabin by the rink is About, and
-the person button in the top-right nav opens the same About card (on other
-pages it goes to `/about`). Hovering a building tags it with its name; clicking opens a paper card with
-the app's footage, what it is, and a PLAY or LAUNCH button. An open card has
-its own URL (`/#/card/<app>`, `/#/about`), the same card links the arcade
-uses. Keyboard and screen reader visitors get a list of every building that
-appears when it gets focus; browsers without WebGL see that list instead of
-the village.
+The scroll wheel zooms towards the pointer, from the whole book down to a single
+window or name sign (pinch on touch screens, + and - on a keyboard). Dragging
+moves around, and so do the arrow keys. With the whole book in view, moving the
+mouse tilts it a little. Ctrl + scroll is left alone so the browser's own page
+zoom still works.
+
+Every app has a building that hints at what it does: a camera for Wonder Lens, a
+cereal box, a beehive for Regibee, an observatory for EDM Atlas, a stack of books
+for Little Lexicon, a prize booth where #2 is the one celebrating, a clock tower,
+a record shop, a house with a big tick on its roof for Do Done, and a nursery
+with a growth chart. The log cabin by the rink is About, and the person button in
+the top-right nav opens the same About card (on other pages it goes to `/about`).
+Hovering a building tags it with its name.
+
+Clicking a building opens it. The camera flies to it, the building crouches and
+springs up, and paper pieces to do with the app burst out of the roof (records,
+cereal loops, letters). A folded card flies out with them, lands beside the
+building, and opens to show the app's footage, what it is, and a PLAY or LAUNCH
+button. Closing it folds the card back into the building. An open card has its
+own URL (`/#/card/<app>`, `/#/about`), the same card links the arcade uses.
+
+Keyboard and screen reader visitors get a list of every building that appears
+when it gets focus; browsers without WebGL see that list instead of the village.
 
 Clicking anywhere that isn't an app's building throws a snowball, and what it
 lands on reacts:
 
-- Snow: the ball bursts and leaves a little heap that sinks back in after a few seconds.
-- Ice: the ball skids across the rink, bounces off the edge, and knocks over any skater it runs into.
-- Villagers (skaters, walkers, kids going back up the sledding hill, the kid
-  rolling a snowball): they fall over, see stars, and get back up where they left off.
+- The page or the desk: the ball bursts and leaves a little heap that sinks back in after a few seconds.
+- Ice: the ball skids across the pond, bounces off the edge, and knocks over any skater it runs into.
+- Villagers (skaters, walkers): they fall over, see stars, and get back up where they left off.
 - The two kids in the snowball fight: they throw one back, and it splats on the screen.
 - Carolers: they hop and send up a burst of notes.
 - The dog: it barks and runs fast laps around its owner.
@@ -54,10 +58,10 @@ lands on reacts:
 - Pine trees: they shake their snow off, and sometimes a bird flies out.
 - The big tree: it sways and throws off a shower of paper stars.
 - Lamp posts: the light sputters out and comes back on a few seconds later.
-- Ordinary cottages: they squash and stretch, snow slides off the roof, and the chimney puffs.
+- Mountains, clouds and the sun: they wobble on their paper folds and springs.
 
-With reduced motion turned on, the village holds still and clicking the snow
-does nothing.
+With reduced motion turned on, the book is already open and holds still, cards
+open with no animation, and clicking the snow does nothing.
 
 Quiet carols play in the background: a music box playing Silent Night, Jingle
 Bells, Deck the Halls and We Wish You a Merry Christmas over a soft pad, with
@@ -134,29 +138,40 @@ npm run start
 - `app/page.tsx` and `components/winter/`: the winter village (`app/arcade/page.tsx` is the arcade)
   - `WinterVillage.tsx`: the page; owns everything you read (hover tag, cards,
     keyboard directory) and the card URLs
-  - `WinterCard.tsx`: the paper card for an app or the cabin
+  - `WinterCard.tsx`: the folded card that comes out of a building. Its motion is CSS
+    (`.wv-slot` in `app/globals.css`), timed to match the building's spring in `scene/village.ts`
   - `spots.ts`: every place you can step into (each app, plus the cabin)
   - `openCard.ts`: how the nav's About button asks the village to open the cabin's card
-  - `scene/village.ts`: the 3D village: layout, camera, villagers, hover and click, and how each thing reacts to a snowball
+  - `scene/village.ts`: the renderer, the light, mouse, touch and keys, the frame loop,
+    and what a building does when it opens
+  - `scene/book.ts`: the pop-up book: its pages, where everything stands, how it opens and
+    closes, and how each thing reacts to a snowball
+  - `scene/camera.ts`: zooming, dragging, and flying to a building
+  - `scene/landmarks.ts`: one building per app, and the cabin
+  - `scene/burst.ts`: the paper pieces each building throws when it opens
   - `scene/play.ts`: snowballs: throwing, flying, splatting, and the effects things react with
-  - `scene/builders.ts`: houses, paper people, props, and one building per app
-  - `scene/mache.ts`: lumpy papier-mâché shapes, and merging each building into a few meshes
-  - `scene/paper.ts`: paper textures and every cut-paper drawing (people, trees, signs)
+  - `scene/nature.ts`: trees, people, lamps, signs, and other props
+  - `scene/craft.ts`: cutting shapes out of thick card, and merging them into a few meshes
+  - `scene/paper.ts`: paper textures and every cut-paper drawing (people, signs)
+  - `scene/darkroom.ts`: focus blur, contact shadows, glow and colour, added to each frame
   - `music.ts`: the background carols (the notes, the music box, and the player);
     `MusicButton.tsx` is the switch
 - `prototypes/` — the original standalone HTML explorations (reference only; not part of the build).
   `winter-village-studies.html` compares the three looks and three app placements
-  that were considered for the winter village.
+  that were considered for the winter village. `winter-wonderland/` holds the six
+  3D redesigns that followed; the pop-up book there became the live village.
 
 ## Adding an app
 
 Add it to `APPS` in `lib/apps.ts`. The arcade deals it as a card. The winter
 village puts it in a cottage painted in its accent colour, at the next spare
-spot (`SPARE_SPOTS` in `components/winter/scene/village.ts`), with its name on
-a sign. To give it a building of its own, add a builder for its id to
-`BUILDERS` in `components/winter/scene/builders.ts` and a spot for it in
-`APP_SPOTS`. Back-row spots should sit in the gaps between front-row buildings:
-the camera only slides, so a building hidden behind another stays hidden.
+spot (`SPARE_SPOTS` in `components/winter/scene/book.ts`), with its name on
+a sign. To give it a building of its own, add a builder for its id to `BUILD`
+in `components/winter/scene/landmarks.ts` and a spot for it in `AT` in
+`book.ts`. To choose what it throws when it opens, add its id to `PIECES` in
+`burst.ts`; without that it throws stars and hearts. Stand
+back-row buildings in the gaps between front-row ones, so you can see them all
+when the whole book is in view.
 
 ## Adding a style
 

@@ -11,11 +11,12 @@ const game = APPS.find((a) => a.game)!;
 const notGame = APPS.find((a) => !a.game && a.reel)!;
 
 /**
- * The paper card that opens when you step into a building in the winter
- * village: the app's footage pinned up like a photo, what it is, and a PLAY or
- * LAUNCH button. The log cabin opens Brian's bio instead. It covers the
- * village (shown here as its sky colour) and closes on Close, Escape, or a
- * click outside the card.
+ * The folded paper card that comes out of a building in the winter village:
+ * the app's footage pinned up like a photo, what it is, and a PLAY or LAUNCH
+ * button. The log cabin holds Brian's bio instead. In the village it shoots
+ * out of the building's roof and lands beside it; here, with no village (just
+ * the colour of its desk), it rises from below. It closes on Close, Escape, or
+ * a click outside the card, and folds back up on the way out.
  */
 const meta = {
   component: WinterCard,
@@ -86,5 +87,27 @@ export const Closing: Story = {
     await expect(args.onClose).toHaveBeenCalledTimes(2);
     await userEvent.click(canvasElement.querySelector('.wv-panel')!);
     await expect(args.onClose).toHaveBeenCalledTimes(3);
+  },
+};
+
+/** On its way out, the card can't be used, and it says when it's gone. It ends up off the screen, so it isn't snapshotted. */
+export const Leaving: Story = {
+  args: { target: 'about', leaving: true, onGone: fn() },
+  parameters: { chromatic: { disableSnapshot: true } },
+  play: async ({ canvasElement, args }) => {
+    await expect(canvasElement.querySelector('.wv-panel')).toHaveAttribute('inert');
+    await waitFor(() => expect(args.onGone).toHaveBeenCalledTimes(1), { timeout: 3000 });
+  },
+};
+
+/** With a village behind it, the card says how much of the window is left for the building, and points at it. */
+export const FromABuilding: Story = {
+  args: { target: plain(game), village: true, onPlace: fn(() => ({ x: 200, y: 200 })) },
+  play: async ({ canvas, canvasElement, args }) => {
+    await waitFor(() => expect(canvas.getByRole('dialog', { name: game.name })).toBeVisible());
+    const [free] = (args.onPlace as ReturnType<typeof fn>).mock.calls[0] as [{ w: number; h: number }];
+    await expect(free.w).toBeGreaterThan(0);
+    await expect(free.h).toBeGreaterThan(0);
+    await expect(canvasElement.querySelector('.wv-slot')).toHaveAttribute('data-roof');
   },
 };
