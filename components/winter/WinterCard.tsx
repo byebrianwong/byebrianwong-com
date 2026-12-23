@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useId, useLayoutEffect, useRef } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import AboutBio from "@/components/AboutBio";
 import type { AppCard } from "@/lib/apps";
+import TryView from "./TryView";
 
 /** The scene's picture of a free part of the window, and a point in it, both in pixels. */
 type Free = { x: number; y: number; w: number; h: number };
@@ -21,11 +22,16 @@ type Point = { x: number; y: number };
  * rises from below. The motion itself is all CSS (`.wv-slot` in globals.css),
  * and with reduced motion there is none.
  *
+ * Apps with a `tryUrl` also get a TRY IT HERE button, which runs the live app on
+ * a sheet over the card (see TryView). The card stays where it is underneath,
+ * out of sight, so going back to it doesn't play its way in again. `onTry` is
+ * told when an app starts and stops, so the village can go quiet and hold still.
+ *
  * It's a modal dialog: focus moves to Close when it opens, Tab stays inside,
  * and Escape, Close or a click outside the card closes it. Focus goes back to
  * wherever it was before.
  */
-export default function WinterCard({ target, onClose, onPlace, village = false, leaving = false, onGone }: {
+export default function WinterCard({ target, onClose, onPlace, village = false, leaving = false, onGone, onTry }: {
   target: AppCard | "about";
   onClose: () => void;
   onPlace?: (free: Free) => Point | null;
@@ -34,6 +40,7 @@ export default function WinterCard({ target, onClose, onPlace, village = false, 
   /** Play the way out. `onGone` is called when it's done, or at once with reduced motion. */
   leaving?: boolean;
   onGone?: () => void;
+  onTry?: (on: boolean) => void;
 }) {
   const app = target === "about" ? null : target;
   const accent = app?.accent ?? "#c8463d";
@@ -42,8 +49,12 @@ export default function WinterCard({ target, onClose, onPlace, village = false, 
   const card = useRef<HTMLDivElement>(null);
   const closeBtn = useRef<HTMLButtonElement>(null);
   const opened = useRef(false);
-  const latest = useRef({ onClose, onPlace, onGone });
-  latest.current = { onClose, onPlace, onGone };
+  const tryBtn = useRef<HTMLButtonElement>(null);
+  const [trying, setTrying] = useState(false);
+  // The app goes as soon as the card starts to leave, so the card can be seen folding away.
+  const running = trying && !leaving;
+  const latest = useRef({ onClose, onPlace, onGone, onTry, running });
+  latest.current = { onClose, onPlace, onGone, onTry, running };
 
   // Before the first paint: find the roof, and set how far it is from where the card will end up.
   useLayoutEffect(() => {
@@ -72,6 +83,7 @@ export default function WinterCard({ target, onClose, onPlace, village = false, 
     const before = document.activeElement as HTMLElement | null;
     closeBtn.current?.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => {
+      if (latest.current.running) return; // the app's sheet looks after its own keys
       if (e.key === "Escape") { e.preventDefault(); latest.current.onClose(); return; }
       if (e.key !== "Tab" || !card.current) return;
       const f = card.current.querySelectorAll<HTMLElement>("a[href], button, video[controls]");
@@ -87,6 +99,16 @@ export default function WinterCard({ target, onClose, onPlace, village = false, 
     };
   }, []);
 
+  // The cleanup runs on Back and also when the card closes or is swapped for another, so the village always wakes up again.
+  useEffect(() => {
+    if (!running) return;
+    latest.current.onTry?.(true);
+    return () => {
+      latest.current.onTry?.(false);
+      tryBtn.current?.focus({ preventScroll: true });
+    };
+  }, [running]);
+
   useEffect(() => {
     if (!leaving) return;
     const t = setTimeout(() => latest.current.onGone?.(), reducedMotion() ? 0 : LEAVE_MS);
@@ -101,36 +123,39 @@ export default function WinterCard({ target, onClose, onPlace, village = false, 
   };
 
   return (
-    <div
-      className={"wv-panel" + (leaving ? " leaving" : "")}
-      inert={leaving}
-      onClick={(e) => { if (!card.current?.contains(e.target as Node)) onClose(); }}
-      onPointerMove={tilt}
-    >
-      <div ref={slot} className="wv-slot" style={{ "--acc": accent } as React.CSSProperties}>
-        <div className="wv-fly">
-          <div ref={card} className={"wv-card" + (app ? "" : " wv-card-about")} role="dialog" aria-modal="true" aria-labelledby={titleId}>
-            <span className="wv-tail" aria-hidden="true" />
-            <div className="wv-leaf wv-leaf-top">
-              <div className="wv-face">
-                <button ref={closeBtn} type="button" className="wv-close" onClick={onClose}>
-                  Close <span aria-hidden="true">✕</span>
-                </button>
-                {app ? <Picture app={app} /> : <div className="wv-avatar" aria-hidden="true">👋</div>}
+    <>
+      <div
+        className={"wv-panel" + (leaving ? " leaving" : "") + (running ? " covered" : "")}
+        inert={leaving || running}
+        onClick={(e) => { if (!card.current?.contains(e.target as Node)) onClose(); }}
+        onPointerMove={tilt}
+      >
+        <div ref={slot} className="wv-slot" style={{ "--acc": accent } as React.CSSProperties}>
+          <div className="wv-fly">
+            <div ref={card} className={"wv-card" + (app ? "" : " wv-card-about")} role="dialog" aria-modal="true" aria-labelledby={titleId}>
+              <span className="wv-tail" aria-hidden="true" />
+              <div className="wv-leaf wv-leaf-top">
+                <div className="wv-face">
+                  <button ref={closeBtn} type="button" className="wv-close" onClick={onClose}>
+                    Close <span aria-hidden="true">✕</span>
+                  </button>
+                  {app ? <Picture app={app} paused={running} /> : <div className="wv-avatar" aria-hidden="true">👋</div>}
+                </div>
+                <Cover />
               </div>
-              <Cover />
-            </div>
-            <Popups />
-            <div className="wv-leaf wv-leaf-bottom">
-              <div className="wv-face">
-                {app ? <AppBody app={app} titleId={titleId} /> : <AboutBody titleId={titleId} />}
+              <Popups />
+              <div className="wv-leaf wv-leaf-bottom">
+                <div className="wv-face">
+                  {app ? <AppBody app={app} titleId={titleId} tryBtn={tryBtn} onTry={() => setTrying(true)} /> : <AboutBody titleId={titleId} />}
+                </div>
+                <div className="wv-cover" aria-hidden="true" />
               </div>
-              <div className="wv-cover" aria-hidden="true" />
             </div>
           </div>
         </div>
       </div>
-    </div>
+      {running && app?.tryUrl && <TryView app={app} url={app.tryUrl} onBack={() => setTrying(false)} onClose={onClose} />}
+    </>
   );
 }
 
@@ -170,14 +195,15 @@ function Popups() {
   );
 }
 
-/** The app's footage, pinned up like a photo. An app without any shows its symbol. */
-function Picture({ app }: { app: AppCard }) {
+/** The app's footage, pinned up like a photo. An app without any shows its symbol. It's paused while the real app covers it. */
+function Picture({ app, paused }: { app: AppCard; paused: boolean }) {
   const footage = app.reel ?? app.live;
   const video = useRef<HTMLVideoElement>(null);
   const reduced = reducedMotion();
   useEffect(() => {
-    if (reduced) video.current?.pause();
-  }, [reduced]);
+    if (reduced || paused) video.current?.pause();
+    else video.current?.play().catch(() => {}); // refused or interrupted: the poster stays up
+  }, [reduced, paused]);
   return (
     <div className="wv-stand">
       <span className="wv-rays" aria-hidden="true" />
@@ -204,7 +230,7 @@ function Picture({ app }: { app: AppCard }) {
   );
 }
 
-function AppBody({ app, titleId }: { app: AppCard; titleId: string }) {
+function AppBody({ app, titleId, tryBtn, onTry }: { app: AppCard; titleId: string; tryBtn: React.Ref<HTMLButtonElement>; onTry: () => void }) {
   return (
     <div className="wv-card-text">
       <p className="wv-kick">
@@ -223,7 +249,15 @@ function AppBody({ app, titleId }: { app: AppCard; titleId: string }) {
           ))}
         </ul>
       )}
-      <Go app={app} />
+      <div className="wv-actions">
+        {app.tryUrl && (
+          <button ref={tryBtn} type="button" className="wv-go wv-go-try" aria-label={`Try ${app.name} here`} onClick={onTry}>
+            <b>TRY IT HERE</b>
+            <span>no new tab</span>
+          </button>
+        )}
+        <Go app={app} />
+      </div>
     </div>
   );
 }

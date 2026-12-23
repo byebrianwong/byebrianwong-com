@@ -74,6 +74,7 @@ export class VillageScene {
   private before: ReturnType<Rig["save"]> | null = null;
   private reported: string | null = null;
   private opened: Spot | null = null;
+  private held = false;
   private quiet = 0;
   private skip = false;
   /** Pixels drawn for each pixel of the window. */
@@ -182,6 +183,11 @@ export class VillageScene {
       this.ndc.set(9, 9); this.renderer.domElement.style.cursor = "";
     }
     return this.rig.settled(p.at.clone().setY(p.at.y + p.top * 0.8));
+  }
+
+  /** Stop drawing, and stop the clock, while something covers the village. It carries on from the same moment afterwards. */
+  hold(on: boolean) {
+    this.held = on;
   }
 
   /** The card is back inside: the building swallows it, then the camera goes back to where it was. */
@@ -353,6 +359,7 @@ export class VillageScene {
 
   private frame = (now: number) => {
     this.raf = requestAnimationFrame(this.frame);
+    if (this.held) { this.last = now; return; }
     const ms = now - (this.last || now);
     // Once a card has settled, draw every other frame and leave the rest of the time to the card and its video.
     if (this.opened && this.quiet > 5) { this.skip = !this.skip; if (this.skip) return; }

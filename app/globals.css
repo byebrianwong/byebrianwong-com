@@ -737,12 +737,21 @@ h1 .pop { color: #ffd23f; }
 .wv-facts b { font-weight: 700; color: #2a2230; font-variant-numeric: tabular-nums; }
 .wv-go { justify-self: start; display: inline-grid; gap: 3px; margin-top: 6px; padding: 12px 22px 13px; border-radius: 12px; background: #2a2230; color: #fbf6ea;
   text-decoration: none; box-shadow: 0 4px 0 color-mix(in srgb, var(--acc) 80%, #000); transition: transform .12s ease, box-shadow .12s ease; }
-.wv-card-text > .wv-go { animation: wvStamp .42s cubic-bezier(.3, 1.4, .5, 1) calc(var(--d) + 1.15s) backwards; }
+.wv-card-text > .wv-actions { animation: none; }
+.wv-card-text .wv-go { animation: wvStamp .42s cubic-bezier(.3, 1.4, .5, 1) calc(var(--d) + 1.15s) backwards; }
 .wv-go b { font: 800 20px/1 "Bricolage Grotesque", system-ui, sans-serif; letter-spacing: .08em; }
 .wv-go span { font: 500 12.5px/1.2 "Inter Tight", system-ui, sans-serif; opacity: .75; }
 .wv-go:hover { transform: translateY(-2px); box-shadow: 0 6px 0 color-mix(in srgb, var(--acc) 80%, #000); }
 .wv-go:active { transform: translateY(2px); box-shadow: 0 2px 0 color-mix(in srgb, var(--acc) 80%, #000); }
 .wv-go.soon { background: #b9b2bd; box-shadow: none; }
+/* the buttons share a row: the card is sized to fit the screen, with no height left for a second one. A long address is cut short. */
+.wv-actions { display: flex; gap: 12px; min-width: 0; }
+.wv-actions > a { min-width: 0; }
+.wv-actions > a > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* TRY IT HERE: the same button on light paper, so PLAY / LAUNCH stays the darker of the two */
+.wv-go-try { flex: none; border: 0; text-align: left; cursor: pointer; color: #2a2230; background: color-mix(in srgb, var(--acc) 34%, #fbf6ea); }
+/* a phone has no room to run an app over the card, and dragging in it would fight with the page: PLAY / LAUNCH only */
+@media (max-width: 820px), (pointer: coarse) { .wv-go-try { display: none; } }
 .wv-bio p { margin: 0 0 12px; font-size: 16.5px; line-height: 1.55; color: #3d3542; text-wrap: pretty; }
 .wv-bio p:last-child { margin-bottom: 0; }
 .wv-bio .ln { color: #b1323b; font-weight: 600; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; white-space: nowrap; }
@@ -753,9 +762,27 @@ h1 .pop { color: #ffd23f; }
 .wv-panel.leaving::before { animation: wvFade .4s ease reverse both; }
 .leaving .wv-fly { animation: wvFlyBack .36s cubic-bezier(.5, 0, .9, .6) .16s both; }
 .leaving .wv-leaf-top { animation: wvFold .24s cubic-bezier(.5, 0, .8, .7) both; }
-.leaving :is(.wv-photo, .wv-avatar, .wv-pine, .wv-drift, .wv-rays, .wv-tail, .wv-card-text > *) { animation: wvAway .12s ease-in both; }
+.leaving :is(.wv-photo, .wv-avatar, .wv-pine, .wv-drift, .wv-rays, .wv-tail, .wv-card-text > *, .wv-actions > *) { animation: wvAway .12s ease-in both; }
+
+/* the live app, on a sheet of paper over the card (components/winter/TryView.tsx). It fills the window below the site's
+   buttons. The card stays in place underneath, hidden, so it's still open to go back to. */
+.wv-panel.covered .wv-slot { visibility: hidden; }
+.wv-app { position: absolute; inset: 0; z-index: 91; display: flex; justify-content: center; background: rgba(10,34,36,.55); animation: wvFade .25s ease;
+  padding: max(64px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+.wv-sheet { width: min(1500px, 100%); min-width: 0; display: flex; flex-direction: column; padding: 10px 12px 12px; border-radius: 10px; background: #fbf6ea; color: #2a2230;
+  box-shadow: 0 2px 0 #e4d9c3, 0 4px 0 #cfc2a8, 0 36px 60px -26px rgba(4,16,20,.75); animation: wvSheet .32s cubic-bezier(.2,.9,.25,1); }
+.wv-sheet-bar { display: flex; align-items: center; gap: 4px; padding-bottom: 8px; }
+.wv-sheet-bar h2 { flex: 1; min-width: 0; margin: 0 8px; font: 800 22px/1.2 "Bricolage Grotesque", system-ui, sans-serif; letter-spacing: -.015em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wv-sheet-btn { flex: none; padding: 10px 12px; border: 0; border-radius: 6px; background: transparent; color: #4a4152; text-decoration: none; white-space: nowrap;
+  font: 600 14px/1 "Inter Tight", system-ui, sans-serif; cursor: pointer; }
+.wv-sheet-btn:hover { background: #efe3cf; color: #2a2230; }
+.wv-sheet-btn:focus-visible, .wv-sheet iframe:focus-visible { outline: 3px solid #2a2230; outline-offset: 2px; }
+.wv-sheet-app { position: relative; flex: 1; min-height: 0; background: color-mix(in srgb, var(--acc) 12%, #fbf6ea); }
+.wv-sheet-app iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.wv-sheet-wait { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; font: 400 34px/1 "Caveat Brush", cursive; color: #4a4152; }
 
 @keyframes wvFade { from { opacity: 0; } }
+@keyframes wvSheet { from { opacity: .4; transform: scale(.96); } }
 /* out of the roof small, up over the top in an arc, then settle */
 @keyframes wvFly {
   0% { transform: translate3d(var(--fx), var(--fy), 0) scale(.03) rotate(-24deg); opacity: 0; animation-timing-function: cubic-bezier(.2, .7, .5, 1); }
@@ -790,14 +817,15 @@ h1 .pop { color: #ffd23f; }
   .wv-photo figcaption { left: 3%; right: 3%; font-size: 13.5px; bottom: 10px; }
   .wv-pine { width: calc(54px * var(--s)); margin-left: calc(-27px * var(--s)); }
   /* the button stays in reach at the bottom of the screen while the card scrolls under it */
-  .wv-card-text > .wv-go { position: sticky; bottom: 18px; justify-self: stretch; text-align: center; box-shadow: 0 4px 0 color-mix(in srgb, var(--acc) 80%, #000), 0 0 0 10px #f9f4e8; }
+  .wv-actions { display: contents; }
+  .wv-card-text .wv-go { position: sticky; bottom: 18px; justify-self: stretch; text-align: center; box-shadow: 0 4px 0 color-mix(in srgb, var(--acc) 80%, #000), 0 0 0 10px #f9f4e8; }
 }
 @media (max-width: 560px) {
   .wv-hint { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 58px); max-width: calc(100vw - 32px); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .wv-panel::before, .wv-slot *, .wv-music svg { animation: none !important; transition: none !important; }
+  .wv-panel::before, .wv-slot *, .wv-app, .wv-sheet, .wv-music svg { animation: none !important; transition: none !important; }
   .float, .about-avatar,
   .bp-float, .bp-shadow, .bs-rays, .bs-glow, .bs-hint, .bp-ring, .bp-orb i, .bp-gloss, .bp-sticker, .bp-fan .m3,
   .sc-reticle, .sc-shutter, .rs-caption, .launch, .launch::after { animation: none !important; }

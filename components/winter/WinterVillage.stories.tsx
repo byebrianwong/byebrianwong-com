@@ -143,3 +143,51 @@ export const Music: Story = {
     await expect(window.localStorage.getItem(MUSIC)).toBe('off');
   },
 };
+
+/**
+ * Trying an app in its card hushes the carols, and closing brings them back.
+ * Following a link inside the app adds an entry to the browser's history, so
+ * this also checks that Close still closes the card afterwards rather than
+ * moving the app back a page.
+ */
+export const TryAnApp: Story = {
+  beforeEach: () => {
+    const restore = withoutWebGL();
+    window.localStorage.removeItem(MUSIC);
+    // A small page with one link stands in for the live site.
+    const app = APPS[0];
+    const real = app.tryUrl;
+    const page = URL.createObjectURL(new Blob(['<title>App</title><a href="#two">Next</a>'], { type: 'text/html' }));
+    app.tryUrl = page;
+    return () => {
+      app.tryUrl = real;
+      URL.revokeObjectURL(page);
+      restore();
+      clearHash();
+      window.localStorage.removeItem(MUSIC);
+    };
+  },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await started(canvasElement);
+    const app = APPS[0];
+    await userEvent.click(canvas.getByRole('button', { name: new RegExp(`^${app.name}`, 'i') }));
+    const music = () => canvasElement.querySelector('.wv-music')!;
+    await waitFor(() => expect(music()).toHaveAttribute('aria-pressed', 'true'));
+
+    await userEvent.click(await canvas.findByRole('button', { name: `Try ${app.name} here` }));
+    await waitFor(() => expect(music()).toHaveAttribute('aria-pressed', 'false'));
+    // Going quiet for an app isn't the visitor turning the music off.
+    await expect(window.localStorage.getItem(MUSIC)).toBeNull();
+
+    const frame = canvas.getByTitle<HTMLIFrameElement>(`${app.name}, running live`);
+    await waitFor(() => expect(canvas.queryByRole('status')).toBeNull());
+    const before = window.history.length;
+    frame.contentDocument!.querySelector('a')!.click();
+    await waitFor(() => expect(window.history.length).toBe(before + 1));
+
+    await userEvent.click(canvas.getByRole('button', { name: /close/i }));
+    await waitFor(() => expect(canvas.queryByRole('dialog')).toBeNull(), { timeout: 5000 });
+    await expect(window.location.hash).toBe('');
+    await waitFor(() => expect(music()).toHaveAttribute('aria-pressed', 'true'));
+  },
+};

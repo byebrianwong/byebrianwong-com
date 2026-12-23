@@ -48,11 +48,15 @@ export default function WinterVillage() {
   const tag = useRef<HTMLDivElement>(null);
   const scene = useRef<VillageScene | null>(null);
   const pushed = useRef(false);
+  /** Whether an app has run over the open card (see `close`). */
+  const tried = useRef(false);
   const [status, setStatus] = useState<Status>("loading");
   const [hover, setHover] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   // The card on screen. It outlives `open` by a moment, while it folds itself back into its building.
   const [shown, setShown] = useState<{ id: string; leaving: boolean } | null>(null);
+  /** Whether an app is running over the open card right now. */
+  const [appOn, setAppOn] = useState(false);
   const [touched, setTouched] = useState(false);
   const music = useRef<WinterMusic | null>(null);
   const [playing, setPlaying] = useState(false);
@@ -71,6 +75,7 @@ export default function WinterVillage() {
       } else {
         window.history.pushState(window.history.state, "", url);
         pushed.current = true;
+        tried.current = false;
       }
     }
     setOpen(id);
@@ -89,11 +94,15 @@ export default function WinterVillage() {
   const close = useCallback(() => {
     // If we added the card's history entry, step back off it (popstate then closes the card),
     // so the back button doesn't have to chew through it later. Otherwise drop the hash in place.
-    if (pushed.current) {
+    // Also drop it in place if an app ran over the card: every link followed inside the app adds a
+    // history entry of its own, so stepping back would move the app back a page and leave the card open.
+    if (pushed.current && !tried.current) {
       pushed.current = false;
       window.history.back();
       return;
     }
+    pushed.current = false;
+    tried.current = false;
     window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
     setOpen(null);
   }, []);
@@ -103,7 +112,10 @@ export default function WinterVillage() {
     const sync = () => {
       const id = idFromHash(window.location.hash);
       setOpen(id && spotById(id) ? id : null);
-      if (!id) pushed.current = false;
+      if (!id) {
+        pushed.current = false;
+        tried.current = false;
+      }
     };
     sync();
     window.addEventListener("popstate", sync);
@@ -189,6 +201,29 @@ export default function WinterVillage() {
     setPlaying(m.isPlaying);
   };
 
+  // The carols fade out while an app runs, since many apps make sound of their own, and pick up
+  // again afterwards if they were playing. This doesn't change the visitor's saved choice.
+  const hushed = useRef(false);
+  const onTry = useCallback((on: boolean) => {
+    setAppOn(on);
+    if (on) tried.current = true;
+    const m = music.current;
+    if (!m) return;
+    if (on) {
+      hushed.current = m.isPlaying;
+      m.stop();
+    } else if (hushed.current) {
+      hushed.current = false;
+      m.start();
+    }
+    setPlaying(m.isPlaying);
+  }, []);
+
+  // Some apps are 3D scenes too. Stop drawing the village behind them, so they get the graphics chip to themselves.
+  useEffect(() => {
+    scene.current?.hold(appOn);
+  }, [appOn, status]);
+
   const lit = spotById(hover);
 
   return (
@@ -250,6 +285,7 @@ export default function WinterVillage() {
           village={status === "ready"}
           leaving={shown.leaving}
           onGone={gone}
+          onTry={onTry}
         />
       )}
     </main>
