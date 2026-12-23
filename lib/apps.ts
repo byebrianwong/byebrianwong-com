@@ -80,6 +80,12 @@ export interface AppCard {
   hp: number;
   rarity: Rarity;
   link: string;
+  /**
+   * The page that "Try it here" opens inside the app's card in the village.
+   * Pick one people can use straight away, without signing up. Leave it out if
+   * the app can't run inside another page; the card then only offers `link`.
+   */
+  tryUrl?: string;
   stats: { users: string; rating: string; platform: string };
   blurb: string;
   /** Footage for the card's art window. Cards without it show their type's symbol. */
@@ -117,6 +123,7 @@ export const APPS: AppCard[] = [
     hp: 160,
     rarity: "legendary",
     link: "https://wonderlens.byebrianwong.com",
+    tryUrl: "https://wonderlens.byebrianwong.com",
     stats: { users: "—", rating: "—", platform: "Web · three.js" },
     blurb:
       "Ride through hand-built 3D worlds from Ghibli, Wes Anderson and Amélie, Pokémon Snap style. Look anywhere, zoom in, throw acorns, and photograph the moments that make each world come alive. Every model, texture and sound is made in code.",
@@ -140,6 +147,7 @@ export const APPS: AppCard[] = [
     hp: 130,
     rarity: "legendary",
     link: "https://mainstreamhipster.byebrianwong.com",
+    tryUrl: "https://mainstreamhipster.byebrianwong.com",
     stats: { users: "60K", rating: "4.8", platform: "Web" },
     blurb: "Rank everything from mainstream to hipster — scored on real Wikipedia, stream, and view-count data. How niche is your taste?",
     ...mainstreamHipster,
@@ -162,6 +170,7 @@ export const APPS: AppCard[] = [
     hp: 95,
     rarity: "rare",
     link: "https://edmatlas.byebrianwong.com",
+    tryUrl: "https://edmatlas.byebrianwong.com",
     stats: { users: "—", rating: "—", platform: "Web" },
     blurb: "Explore electronic dance music as a 3D star map. Every genre is a star, related genres link into constellations, and each one comes with what makes it sound that way, real tracks to hear, and a synthesized demo of its building blocks.",
     ...edmAtlas,
@@ -183,6 +192,7 @@ export const APPS: AppCard[] = [
     hp: 95,
     rarity: "rare",
     link: "https://triveal.byebrianwong.com",
+    tryUrl: "https://triveal.byebrianwong.com",
     stats: { users: "—", rating: "—", platform: "Web" },
     blurb: "A daily trivia game of counting-down clues — guess early for glory, or hold out for the giveaway. The longer you wait, the less it's worth.",
     ...triveal,
@@ -205,6 +215,7 @@ export const APPS: AppCard[] = [
     hp: 70,
     rarity: "common",
     link: "https://saturdayboringcereal.byebrianwong.com",
+    tryUrl: "https://saturdayboringcereal.byebrianwong.com",
     stats: { users: "—", rating: "—", platform: "Web" },
     blurb: "One reviewer walks the healthy-cereal aisle so you don't have to — every box tasted, weighed, and priced in cold, hard macros. The only aisle where boring is a brag.",
     ...boringCereal,
@@ -226,6 +237,7 @@ export const APPS: AppCard[] = [
     hp: 100,
     rarity: "holo",
     link: "https://littlelexicon.byebrianwong.com",
+    tryUrl: "https://littlelexicon.byebrianwong.com",
     stats: { users: "—", rating: "—", platform: "Web" },
     blurb: "Learn the big words — GRE and beyond. Spaced repetition brings each word back just before you forget it, seven game modes keep practice from going stale, and every word comes with example sentences and audio.",
     ...littleLexicon,
@@ -247,6 +259,7 @@ export const APPS: AppCard[] = [
     hp: 120,
     rarity: "holo",
     link: "https://dodone.byebrianwong.com",
+    tryUrl: "https://dodone.byebrianwong.com/demo/today",
     stats: { users: "70K", rating: "4.8", platform: "Web" },
     blurb: "A tasks and to-do app built for speed — AI-native and designed to work right inside Claude and Codex.",
     ...doDone,
@@ -268,6 +281,7 @@ export const APPS: AppCard[] = [
     hp: 150,
     rarity: "legendary",
     link: "https://regibee.com",
+    tryUrl: "https://www.regibee.com/demo",
     stats: { users: "120K", rating: "4.9", platform: "Web" },
     blurb: "One registry for weddings, baby showers, housewarmings, and more — pull gifts from any store into a single list.",
     ...regibee,
@@ -289,6 +303,7 @@ export const APPS: AppCard[] = [
     hp: 90,
     rarity: "rare",
     link: "https://github.com/byebrianwong/tap-search",
+    // No tryUrl: it's a browser extension, and GitHub doesn't allow its pages inside another page.
     stats: { users: "35K", rating: "4.7", platform: "Chrome" },
     blurb: "A Chrome extension to instantly learn about any word or subject — click anywhere on a page, learn inline, or save it for later.",
     ...tapSearch,
@@ -310,6 +325,7 @@ export const APPS: AppCard[] = [
     hp: 110,
     rarity: "holo",
     link: "https://secondguess.byebrianwong.com",
+    tryUrl: "https://secondguess.byebrianwong.com/solo",
     stats: { users: "85K", rating: "4.9", platform: "Web" },
     blurb: "A real-time party game where being popular loses. Match the crowd's second-favorite answer — take silver to win gold.",
     ...secondGuess,
@@ -332,6 +348,7 @@ export const APPS: AppCard[] = [
     hp: 90,
     rarity: "rare",
     link: "https://lopercentile.byebrianwong.com",
+    tryUrl: "https://lopercentile.byebrianwong.com",
     stats: { users: "—", rating: "—", platform: "Web" },
     blurb: "See where a baby's weight, length or head size falls on the WHO growth charts, worked out for every day from birth to 2 years. Point anywhere on the chart to read it, look up any age and percentile without entering anything, or add your baby's measurements. They stay in your browser.",
     ...littleOnePercentile,

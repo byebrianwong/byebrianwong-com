@@ -703,6 +703,26 @@ h1 .pop { color: #ffd23f; }
 .wv-go:hover { transform: translateY(-2px); box-shadow: 0 6px 0 color-mix(in srgb, var(--acc) 80%, #000); }
 .wv-go:active { transform: translateY(2px); box-shadow: 0 2px 0 color-mix(in srgb, var(--acc) 80%, #000); }
 .wv-go.soon { background: #b9b2bd; box-shadow: none; }
+.wv-actions { display: flex; flex-wrap: wrap; gap: 6px 12px; }
+/* TRY IT HERE: the same button on light paper, so PLAY / LAUNCH stays the darker of the two */
+.wv-try-open { border: 0; text-align: left; cursor: pointer; color: #2a2230; background: color-mix(in srgb, var(--acc) 34%, #fbf6ea); }
+/* no room to run an app inside a card on a phone, and dragging in it would fight with the page: PLAY / LAUNCH only */
+@media (max-width: 760px), (pointer: coarse) { .wv-try-open { display: none; } }
+
+/* the live app running inside its card (components/winter/TryView.tsx). The card fills the screen below the
+   site nav and sits straight: its usual tilt would blur the app and throw off clicks. */
+.wv-card.trying { width: min(1500px, 100%); height: 100%; transform: none; animation: wvGrow .3s cubic-bezier(.2,.9,.25,1); }
+.wv-try { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 12px; }
+.wv-try-bar { display: flex; align-items: center; gap: 4px; padding: 0 0 10px; }
+.wv-try-bar h2 { flex: 1; min-width: 0; margin: 0 8px; font-size: 22px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wv-try-btn { flex: none; padding: 10px 12px; border: 0; border-radius: 6px; background: transparent; color: #4a4152; text-decoration: none; white-space: nowrap;
+  font: 600 14px/1 "Inter Tight", system-ui, sans-serif; cursor: pointer; }
+.wv-try-btn:hover { background: #efe3cf; color: #2a2230; }
+.wv-try-btn:focus-visible, .wv-try iframe:focus-visible { outline: 3px solid #2a2230; outline-offset: 2px; }
+.wv-try-stage { position: relative; flex: 1; min-height: 0; background: color-mix(in srgb, var(--acc) 12%, #fbf6ea); }
+.wv-try-stage iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.wv-try-wait { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; font: 400 34px/1 "Caveat Brush", cursive; color: #4a4152; }
+
 .wv-about { display: grid; gap: 10px; max-width: 600px; margin: 0 auto; text-align: center; justify-items: center; }
 .wv-avatar { width: 72px; height: 72px; display: grid; place-items: center; border-radius: 50%; font-size: 36px; background: #f6e3c4;
   box-shadow: inset 0 0 0 4px #fbf6ea, 0 0 0 2px #e0cfae; }
@@ -712,6 +732,7 @@ h1 .pop { color: #ffd23f; }
 .wv-bio .ln { color: #b1323b; font-weight: 600; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; white-space: nowrap; }
 .wv-bio .ln:hover { color: #2a2230; }
 @keyframes wvFade { from { opacity: 0; } }
+@keyframes wvGrow { from { opacity: .4; transform: scale(.96); } }
 @keyframes wvDrop { from { opacity: 0; transform: translateY(18px) rotate(1.5deg); } }
 @media (max-width: 760px) {
   .wv-card-grid { grid-template-columns: minmax(0, 1fr); }

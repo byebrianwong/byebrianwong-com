@@ -1,19 +1,25 @@
 "use client";
 
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import AboutBio from "@/components/AboutBio";
 import type { AppCard } from "@/lib/apps";
+import TryView from "./TryView";
 
 /**
  * The paper card that opens when you step into a building in the winter
  * village. For an app: its walkthrough footage pinned up like a photo, what it
  * is, and a PLAY or LAUNCH button. For the cabin: Brian's bio.
  *
+ * Apps with a `tryUrl` also get a TRY IT HERE button. It grows the card to fill
+ * the screen and runs the live app inside it (see TryView). `onTry` is told
+ * when an app starts and stops, so the village can hush its music.
+ *
  * It's a modal dialog: focus moves to Close when it opens, Tab stays inside,
  * and Escape, Close or a click outside the card closes it. Focus goes back to
- * wherever it was before.
+ * wherever it was before. While an app is running, Escape goes back to the card
+ * and a click outside does nothing, so a stray click can't end someone's game.
  */
-export default function WinterCard({ target, onClose }: { target: AppCard | "about"; onClose: () => void }) {
+export default function WinterCard({ target, onClose, onTry }: { target: AppCard | "about"; onClose: () => void; onTry?: (on: boolean) => void }) {
   const app = target === "about" ? null : target;
   const accent = app?.accent ?? "#c8463d";
   const titleId = useId();
@@ -21,14 +27,35 @@ export default function WinterCard({ target, onClose }: { target: AppCard | "abo
   const closeBtn = useRef<HTMLButtonElement>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
+  const onTryRef = useRef(onTry);
+  onTryRef.current = onTry;
+  const tryBtn = useRef<HTMLButtonElement>(null);
+  const [trying, setTrying] = useState(false);
+  const tryingRef = useRef(trying);
+  tryingRef.current = trying;
+
+  // The cleanup runs on Back and also when the whole card closes, so the music always comes back.
+  useEffect(() => {
+    if (!trying) return;
+    onTryRef.current?.(true);
+    return () => {
+      onTryRef.current?.(false);
+      tryBtn.current?.focus();
+    };
+  }, [trying]);
 
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
     closeBtn.current?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") { e.preventDefault(); onCloseRef.current(); return; }
+      if (e.key === "Escape") {
+        e.preventDefault();
+        if (tryingRef.current) setTrying(false);
+        else onCloseRef.current();
+        return;
+      }
       if (e.key !== "Tab" || !card.current) return;
-      const f = card.current.querySelectorAll<HTMLElement>("a[href], button, video[controls]");
+      const f = card.current.querySelectorAll<HTMLElement>("a[href], button, video[controls], iframe");
       if (!f.length) return;
       const first = f[0], last = f[f.length - 1];
       if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
@@ -42,27 +69,31 @@ export default function WinterCard({ target, onClose }: { target: AppCard | "abo
   }, []);
 
   return (
-    <div className="wv-panel" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <div className="wv-panel" onClick={(e) => { if (e.target === e.currentTarget && !trying) onClose(); }}>
       <div
         ref={card}
-        className="wv-card"
+        className={"wv-card" + (trying ? " trying" : "")}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         style={{ "--acc": accent } as React.CSSProperties}
       >
-        <div className="wv-card-inner">
-          <button ref={closeBtn} type="button" className="wv-close" onClick={onClose}>
-            Close <span aria-hidden="true">✕</span>
-          </button>
-          {app ? <AppBody app={app} titleId={titleId} /> : <AboutBody titleId={titleId} />}
-        </div>
+        {app?.tryUrl && trying ? (
+          <TryView app={app} url={app.tryUrl} titleId={titleId} onBack={() => setTrying(false)} onClose={onClose} />
+        ) : (
+          <div className="wv-card-inner">
+            <button ref={closeBtn} type="button" className="wv-close" onClick={onClose}>
+              Close <span aria-hidden="true">✕</span>
+            </button>
+            {app ? <AppBody app={app} titleId={titleId} tryBtn={tryBtn} onTry={() => setTrying(true)} /> : <AboutBody titleId={titleId} />}
+          </div>
+        )}
       </div>
     </div>
   );
 }
 
-function AppBody({ app, titleId }: { app: AppCard; titleId: string }) {
+function AppBody({ app, titleId, tryBtn, onTry }: { app: AppCard; titleId: string; tryBtn: React.Ref<HTMLButtonElement>; onTry: () => void }) {
   const footage = app.reel ?? app.live;
   const video = useRef<HTMLVideoElement>(null);
   const reduced = typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -106,7 +137,15 @@ function AppBody({ app, titleId }: { app: AppCard; titleId: string }) {
             ))}
           </ul>
         )}
-        <Go app={app} />
+        <div className="wv-actions">
+          {app.tryUrl && (
+            <button ref={tryBtn} type="button" className="wv-go wv-try-open" aria-label={`Try ${app.name} here`} onClick={onTry}>
+              <b>TRY IT HERE</b>
+              <span>opens in this card</span>
+            </button>
+          )}
+          <Go app={app} />
+        </div>
       </div>
     </div>
   );

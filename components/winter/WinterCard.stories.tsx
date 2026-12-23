@@ -10,10 +10,14 @@ const plain = (app: AppCard): AppCard => ({ ...app, reel: undefined, live: undef
 const game = APPS.find((a) => a.game)!;
 const notGame = APPS.find((a) => !a.game && a.reel)!;
 
+/** A small still page that stands in for the live app, so these stories don't load a real site. */
+const standIn = `data:text/html,${encodeURIComponent('<title>App</title><body style="margin:0;display:grid;place-items:center;height:100vh;background:#1b1530;color:#fff;font:600 28px sans-serif">The live app runs here')}`;
+
 /**
  * The paper card that opens when you step into a building in the winter
  * village: the app's footage pinned up like a photo, what it is, and a PLAY or
- * LAUNCH button. The log cabin opens Brian's bio instead. It covers the
+ * LAUNCH button. Most apps also have a TRY IT HERE button, which runs the live
+ * app inside the card. The log cabin opens Brian's bio instead. It covers the
  * village (shown here as its sky colour) and closes on Close, Escape, or a
  * click outside the card.
  */
@@ -63,6 +67,63 @@ export const WithFootage: Story = {
     const video = canvasElement.querySelector('video')!;
     await expect(video).toHaveAttribute('src', notGame.reel!.video);
     await expect(video.muted).toBe(true);
+  },
+};
+
+/** An app that can't run inside another page has no `tryUrl`, so its card only offers PLAY or LAUNCH. Looks like `App`, so it isn't snapshotted. */
+export const NoTryButton: Story = {
+  args: { target: { ...plain(notGame), tryUrl: undefined } },
+  parameters: { chromatic: { disableSnapshot: true } },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('link', { name: /^launch/i })).toBeInTheDocument();
+    await expect(canvas.queryByRole('button', { name: /^try/i })).toBeNull();
+  },
+};
+
+/** TRY IT HERE grows the card and runs the live app inside it, under a bar with a way back, a link to the full site and Close. */
+export const Trying: Story = {
+  args: { target: { ...plain(notGame), tryUrl: standIn }, onTry: fn() },
+  play: async ({ canvas, canvasElement, args, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: `Try ${notGame.name} here` }));
+    const frame = canvas.getByTitle(`${notGame.name}, running live`);
+    await expect(frame).toHaveAttribute('src', standIn);
+    // The app gets nearly all of the card's height.
+    await expect(frame.clientHeight).toBeGreaterThan(500);
+    await expect(canvas.getByRole('dialog', { name: notGame.name })).toBeInTheDocument();
+    await expect(canvas.getByRole('link', { name: /open the full/i })).toHaveAttribute('href', notGame.link);
+    await expect(args.onTry).toHaveBeenLastCalledWith(true);
+    await expect(canvas.getByRole('button', { name: /back/i })).toHaveFocus();
+    // The "Opening..." message goes once the app has loaded.
+    await waitFor(() => expect(canvas.queryByRole('status')).toBeNull());
+    // Tabbing on past the app comes back round to the bar instead of leaving the card.
+    canvasElement.querySelector<HTMLElement>('.wv-try > span')!.focus();
+    await waitFor(() => expect(canvas.getByRole('button', { name: /back/i })).toHaveFocus());
+  },
+};
+
+/** Back and Escape both go from the app to its card. A click outside does nothing while an app is running. */
+export const LeavingTheApp: Story = {
+  args: { target: { ...plain(notGame), tryUrl: standIn }, onTry: fn() },
+  parameters: { chromatic: { disableSnapshot: true } },
+  play: async ({ canvas, canvasElement, args, userEvent }) => {
+    const tryIt = () => canvas.getByRole('button', { name: /^try/i });
+    await userEvent.click(tryIt());
+    await userEvent.click(canvasElement.querySelector('.wv-panel')!);
+    await expect(canvas.getByTitle(/running live/i)).toBeInTheDocument();
+
+    await userEvent.click(canvas.getByRole('button', { name: /back/i }));
+    await expect(canvas.queryByTitle(/running live/i)).toBeNull();
+    await expect(args.onTry).toHaveBeenLastCalledWith(false);
+    await waitFor(() => expect(tryIt()).toHaveFocus());
+
+    await userEvent.click(tryIt());
+    await userEvent.keyboard('{Escape}');
+    await expect(canvas.queryByTitle(/running live/i)).toBeNull();
+    await expect(args.onClose).not.toHaveBeenCalled();
+
+    await userEvent.click(tryIt());
+    await userEvent.click(canvas.getByRole('button', { name: /close/i }));
+    await expect(args.onClose).toHaveBeenCalledTimes(1);
   },
 };
 

@@ -34,7 +34,9 @@ spot, a clock tower, a record shop, a lighthouse with a magnifying-glass lamp,
 and a nursery with a growth chart. The log cabin by the rink is About, and
 the person button in the top-right nav opens the same About card (on other
 pages it goes to `/about`). Hovering a building tags it with its name; clicking opens a paper card with
-the app's footage, what it is, and a PLAY or LAUNCH button. An open card has
+the app's footage, what it is, and a PLAY or LAUNCH button. On a computer the
+card also has a TRY IT HERE button, which runs the live app inside the card
+(an iframe) and hushes the music while it's open. An open card has
 its own URL (`/#/card/<app>`, `/#/about`), the same card links the arcade
 uses. Keyboard and screen reader visitors get a list of every building that
 appears when it gets focus; browsers without WebGL see that list instead of
@@ -112,6 +114,8 @@ npm run start
 - `components/WindowSeatShowcase.tsx` — Wonder Lens's full-screen viewfinder
 - `lib/apps.ts` — the app data. Set each app's `rarity` (`common` | `rare` | `holo` |
   `legendary`) and point `link` at the real app URL so the LAUNCH button works.
+  `tryUrl` is the page TRY IT HERE opens; leave it out for an app that can't run
+  inside another page.
   Optional fields make a card specific to its app: `live` (footage for the art
   window), `move` (its `text` is the one line under the card's name), `traits`
   (two short lines about the app; not shown on the card right now), `facts` (counts shown as chips under the
