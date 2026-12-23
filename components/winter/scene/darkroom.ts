@@ -107,17 +107,18 @@ export class Darkroom {
   private fin: THREE.ShaderMaterial;
   private near: THREE.ShaderMaterial;
   private main?: THREE.WebGLRenderTarget;
-  private aoA!: THREE.WebGLRenderTarget;
-  private aoB!: THREE.WebGLRenderTarget;
-  private comp!: THREE.WebGLRenderTarget;
-  private nearMap!: THREE.WebGLRenderTarget;
+  private aoA?: THREE.WebGLRenderTarget;
+  private aoB?: THREE.WebGLRenderTarget;
+  private comp?: THREE.WebGLRenderTarget;
+  private nearMap?: THREE.WebGLRenderTarget;
   private mips: THREE.WebGLRenderTarget[] = [];
   private ups: THREE.WebGLRenderTarget[] = [];
   private w = 1;
   private h = 1;
   private blurPx = 8;
 
-  constructor(private r: THREE.WebGLRenderer) {
+  /** `plain` leaves out the contact shadows, glow and blur, for computers that draw without a graphics chip. */
+  constructor(private r: THREE.WebGLRenderer, private plain = false) {
     this.quad.frustumCulled = false; this.s.add(this.quad);
     const M4 = () => new THREE.Matrix4(), V2 = () => new THREE.Vector2(), col = (x: string) => new THREE.Color(x);
     this.ao = mk(AO, { tDepth: null, uProj: M4(), uInv: M4(), uRes: V2(), uRadius: 1.2, uPower: 1.4 });
@@ -148,25 +149,27 @@ export class Darkroom {
   size(w: number, h: number) {
     this.free(); const H = THREE.HalfFloatType, o = { type: H, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter };
     const depth = new THREE.DepthTexture(w, h); depth.type = THREE.UnsignedIntType;
-    this.main = new THREE.WebGLRenderTarget(w, h, { type: H, samples: 4, depthTexture: depth });
+    this.main = new THREE.WebGLRenderTarget(w, h, { type: H, samples: this.plain ? 0 : 4, depthTexture: depth });
+    this.w = w; this.h = h; this.mips = []; this.ups = [];
+    if (this.plain) return;
     this.aoA = new THREE.WebGLRenderTarget(w, h, { ...o, type: THREE.UnsignedByteType }); this.aoB = this.aoA.clone(); this.comp = new THREE.WebGLRenderTarget(w, h, o); this.nearMap = new THREE.WebGLRenderTarget(Math.ceil(w / 8), Math.ceil(h / 8), { ...o, type: THREE.UnsignedByteType });
-    this.mips = []; this.ups = [];
     for (let i = 0, x = w, y = h; i < LEVELS; i++) { x = Math.max(2, x >> 1); y = Math.max(2, y >> 1); this.mips.push(new THREE.WebGLRenderTarget(x, y, o)); if (i < LEVELS - 1) this.ups.push(new THREE.WebGLRenderTarget(x, y, o)); }
-    this.w = w; this.h = h;
   }
   private pass(mat: THREE.ShaderMaterial, to: THREE.WebGLRenderTarget | null) { this.quad.material = mat; this.r.setRenderTarget(to); this.r.render(this.s, this.c); }
   render(scene: THREE.Scene, cam: THREE.Camera, t: number) {
     const main = this.main!, { r, ao, blur, mixAo, down, up, fin } = this, D = main.depthTexture;
     r.setRenderTarget(main); r.render(scene, cam);
-    const u = ao.uniforms; u.tDepth.value = D; u.uProj.value.copy(cam.projectionMatrix); u.uInv.value.copy(cam.projectionMatrixInverse); u.uRes.value.set(this.w, this.h); this.pass(ao, this.aoA);
+    if (this.plain) { const f = fin.uniforms; f.tCol.value = main.texture; f.uRes.value.set(this.w, this.h); f.uT.value = t; f.uBlur.value = 0; this.pass(fin, null); return; }
+    const aoA = this.aoA!, aoB = this.aoB!, comp = this.comp!, nearMap = this.nearMap!;
+    const u = ao.uniforms; u.tDepth.value = D; u.uProj.value.copy(cam.projectionMatrix); u.uInv.value.copy(cam.projectionMatrixInverse); u.uRes.value.set(this.w, this.h); this.pass(ao, aoA);
     const b = blur.uniforms; b.tDepth.value = D; b.uInv.value.copy(cam.projectionMatrixInverse);
-    b.tAO.value = this.aoA.texture; b.uDir.value.set(1 / this.w, 0); this.pass(blur, this.aoB); b.tAO.value = this.aoB.texture; b.uDir.value.set(0, 1 / this.h); this.pass(blur, this.aoA);
-    const m = mixAo.uniforms; m.px.value.set(1 / this.w, 1 / this.h); m.tCol.value = main.texture; m.tAO.value = this.aoA.texture; m.tDepth.value = D; m.uInv.value.copy(cam.projectionMatrixInverse); this.pass(mixAo, this.comp);
-    let src = this.comp;
+    b.tAO.value = aoA.texture; b.uDir.value.set(1 / this.w, 0); this.pass(blur, aoB); b.tAO.value = aoB.texture; b.uDir.value.set(0, 1 / this.h); this.pass(blur, aoA);
+    const m = mixAo.uniforms; m.px.value.set(1 / this.w, 1 / this.h); m.tCol.value = main.texture; m.tAO.value = aoA.texture; m.tDepth.value = D; m.uInv.value.copy(cam.projectionMatrixInverse); this.pass(mixAo, comp);
+    let src = comp;
     this.mips.forEach((q, i) => { const d = down.uniforms; d.t.value = src.texture; d.px.value.set(1 / src.width, 1 / src.height); d.first.value = i ? 0 : 1; this.pass(down, q); src = q; });
     for (let i = this.ups.length - 1; i >= 0; i--) { const p = up.uniforms; p.t.value = src.texture; p.px.value.set(0.5 / src.width, 0.5 / src.height); p.base.value = this.mips[i].texture; this.pass(up, this.ups[i]); src = this.ups[i]; }
-    const f = fin.uniforms; f.tCol.value = this.comp.texture; f.tBloom.value = src.texture; f.uRes.value.set(this.w, this.h); f.uT.value = t; f.uBlur.value = this.blurPx * (this.h / 900);
-    this.near.uniforms.tCol.value = this.comp.texture; this.pass(this.near, this.nearMap); f.tNear.value = this.nearMap.texture; this.pass(fin, null);
+    const f = fin.uniforms; f.tCol.value = comp.texture; f.tBloom.value = src.texture; f.uRes.value.set(this.w, this.h); f.uT.value = t; f.uBlur.value = this.blurPx * (this.h / 900);
+    this.near.uniforms.tCol.value = comp.texture; this.pass(this.near, nearMap); f.tNear.value = nearMap.texture; this.pass(fin, null);
   }
   private free() { [this.main, this.aoA, this.aoB, this.comp, this.nearMap, ...this.mips, ...this.ups].forEach((t) => t?.dispose()); this.main?.depthTexture?.dispose(); }
   dispose() { this.free(); [this.ao, this.blur, this.mixAo, this.down, this.up, this.fin, this.near].forEach((m) => m.dispose()); }

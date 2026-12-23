@@ -28,6 +28,15 @@ const DRAG = 8;
 const CROUCH = 0.42;
 /** The most pixels to draw, however big the window is. */
 const PIXELS = 4.2e6;
+/**
+ * Whether this browser would draw 3D without a graphics chip, using the main processor instead. That is many times
+ * slower, so the village is drawn smaller and without its camera effects. Test browsers usually work this way too.
+ */
+const noGraphicsChip = () => {
+  const gl = document.createElement("canvas").getContext("webgl2", { failIfMajorPerformanceCaveat: true });
+  gl?.getExtension("WEBGL_lose_context")?.loseContext();
+  return !gl;
+};
 /** The shadow map covers this many units each way. Closer views use a smaller patch, so shadows stay crisp. */
 const SHADOW = [30, 19, 12, 7.5, 4.8, 3];
 const SUN = new THREE.Vector3(-20, 25, 9);
@@ -69,10 +78,11 @@ export class VillageScene {
   private skip = false;
   /** Pixels drawn for each pixel of the window. */
   private ratio: number;
+  private plain = noGraphicsChip();
   /** The sharpest this device can manage. */
   private sharpest: number;
   /** How long frames are taking, and what's been tried about it (see `adapt`). */
-  private pace = { ms: 16, frames: 0, wait: 0, raised: false, tried: null as { ratio: number; ms: number } | null };
+  private pace = { ms: 16, frames: 0, time: 0, gap: false, wait: 0, raised: false, tried: null as { ratio: number; ms: number } | null };
   private touched = false;
   private raf = 0;
   private last = 0;
@@ -111,9 +121,9 @@ export class VillageScene {
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
     r.domElement.className = "wv-canvas";
     // An ordinary screen gets a picture drawn 1.4 times too big and shrunk, which smooths the paper's edges.
-    this.ratio = Math.min((window.devicePixelRatio || 1) * 1.4, 1.5); this.sharpest = this.ratio;
+    this.ratio = this.plain ? 0.5 : Math.min((window.devicePixelRatio || 1) * 1.4, 1.5); this.sharpest = this.ratio;
 
-    this.k = new Craft(r); this.dark = new Darkroom(r); this.rig = new Rig(still);
+    this.k = new Craft(r); this.dark = new Darkroom(r, this.plain); this.rig = new Rig(still);
     this.play = new Play(this.k, this.scene, this.rig.camera, host);
     this.bursts = new Bursts(this.k, this.scene, groundAt);
     this.light();
@@ -201,7 +211,7 @@ export class VillageScene {
     scene.background = new THREE.Color("#16403f");
     scene.add(new THREE.HemisphereLight("#e6ebff", "#c9b0a0", 1.35));
     for (const [c, power, x, y, z] of [["#c4d2ff", 0.5, 18, 12, 6], ["#fff0e0", 1, 2, 10, 24]] as const) { const l = new THREE.DirectionalLight(c, power); l.position.set(x, y, z); scene.add(l); }
-    const sun = (this.sun = new THREE.DirectionalLight("#ffd9a8", 3.5)); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.radius = 4;
+    const sun = (this.sun = new THREE.DirectionalLight("#ffd9a8", 3.5)); sun.castShadow = true; sun.shadow.mapSize.setScalar(this.plain ? 1024 : 4096); sun.shadow.radius = 4;
     scene.add(sun, sun.target, this.flash);
     this.dark.look({ blur: 9, exp: 1.12, sat: 1.1, con: 0.3, vig: 0.75, vigCol: "#6f7f92", aoPower: 1.5, aoTint: "#4a3a5c", bloom: 0.5, shadow: [0, 0.004, 0.02], light: [0.012, 0.004, -0.012] });
   }
@@ -214,7 +224,7 @@ export class VillageScene {
       sun.shadow.normalBias = 0.01 + 0.025 * (half / 30); sun.shadow.bias = -0.0004;
     }
     // Move in whole shadow pixels, or the edges shimmer as the camera drifts.
-    const px = (half * 2) / 4096, at = half === SHADOW[0] ? new THREE.Vector3() : rig.at.clone(), dir = SUN.clone().normalize();
+    const px = (half * 2) / sun.shadow.mapSize.x, at = half === SHADOW[0] ? new THREE.Vector3() : rig.at.clone(), dir = SUN.clone().normalize();
     const u = new THREE.Vector3(0, 1, 0).cross(dir).normalize(), v = dir.clone().cross(u), a = Math.round(at.dot(u) / px) * px, b = Math.round(at.dot(v) / px) * px;
     sun.target.position.copy(u.multiplyScalar(a)).addScaledVector(v, b).addScaledVector(dir, at.dot(dir));
     sun.position.copy(sun.target.position).add(SUN);
@@ -417,10 +427,14 @@ export class VillageScene {
    */
   private adapt(ms: number) {
     const P = this.pace;
-    // A gap this long is a tab that was hidden. And an open card is drawn at half speed on purpose.
-    if (!ms || ms > 400 || (this.opened && this.quiet > 5)) return;
-    P.ms += (ms - P.ms) * 0.08;
-    if (++P.frames < 60) return;
+    // One long gap is a tab that was hidden. Several in a row are a very slow device.
+    const gap = ms > 400 && !P.gap; P.gap = ms > 400;
+    // An open card is drawn at half speed on purpose.
+    if (!ms || gap || (this.opened && this.quiet > 5)) return;
+    P.frames++; P.time += ms;
+    P.ms += (ms - P.ms) * Math.max(0.08, 1 / P.frames);
+    // Judge after 60 frames, or after 3 seconds where 60 frames would take much longer.
+    if (P.frames < 60 && (P.time < 3000 || P.frames < 6)) return;
     const tried = P.tried; P.tried = null;
     if (tried && P.ms > tried.ms * 0.88) { this.redraw(tried.ratio); P.wait = 1500; return; }
     if (P.wait > 0) P.wait--;
@@ -430,5 +444,5 @@ export class VillageScene {
       P.tried = { ratio: this.ratio, ms: P.ms }; this.redraw(lower);
     } else if (P.ms < 19 && P.frames > 300 && this.ratio < this.sharpest) { this.redraw(Math.min(this.sharpest, this.ratio + 0.25)); P.raised = true; }
   }
-  private redraw(ratio: number) { this.ratio = ratio; this.pace.frames = 0; this.pace.raised = false; this.resize(); }
+  private redraw(ratio: number) { this.ratio = ratio; this.pace.frames = this.pace.time = 0; this.pace.raised = false; this.resize(); }
 }
