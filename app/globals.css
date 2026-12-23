@@ -612,11 +612,11 @@ h1 .pop { color: #ffd23f; }
    A full-screen 3D village (components/winter). The canvas fills .wv-stage;
    everything else here is paper laid over it: the hint, the hover tag,
    the keyboard directory and the app cards. */
-.wv { position: fixed; inset: 0; z-index: 1; overflow: hidden; background: #c7cde6; color: #2a2230;
+.wv { position: fixed; inset: 0; z-index: 1; overflow: hidden; background: #1b524e; color: #2a2230;
   font-family: "Inter Tight", system-ui, -apple-system, sans-serif; }
 .wv-stage { position: absolute; inset: 0; }
 .wv-canvas { display: block; width: 100%; height: 100%; touch-action: none; outline: none; }
-.wv-loading { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; font: 400 34px/1 "Caveat Brush", cursive; color: #4c5670; pointer-events: none; }
+.wv-loading { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; font: 400 34px/1 "Caveat Brush", cursive; color: #d7e8de; pointer-events: none; }
 .wv-hint { position: absolute; z-index: 3; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%); margin: 0;
   padding: 8px 16px 9px; border-radius: 999px; background: rgba(251,246,234,.92); font: 500 14px/1.25 "Inter Tight", system-ui, sans-serif;
   text-align: center; width: max-content; max-width: calc(100vw - 160px); box-shadow: 0 6px 18px -10px rgba(20,20,40,.5);
@@ -639,7 +639,7 @@ h1 .pop { color: #ffd23f; }
   box-shadow: 0 2px 0 rgba(0,0,0,.08), 0 12px 24px -12px rgba(20,20,40,.6); }
 .wv-tag[hidden] { display: none; }
 .wv-tag::before { content: ""; position: absolute; left: 8px; top: 50%; width: 7px; height: 7px; margin-top: -3.5px; border-radius: 50%;
-  background: #c7cde6; box-shadow: inset 0 0 0 1.5px rgba(0,0,0,.18); }
+  background: #1b524e; box-shadow: inset 0 0 0 1.5px rgba(0,0,0,.18); }
 .wv-tag b { display: block; font: 400 25px/1 "Caveat Brush", cursive; color: color-mix(in srgb, var(--acc, #2a2230) 70%, #2a2230); }
 .wv-tag > span { display: block; margin-top: 3px; font: 500 13px/1.3 "Inter Tight", system-ui, sans-serif; }
 
@@ -668,82 +668,164 @@ h1 .pop { color: #ffd23f; }
 .wv-music[aria-pressed="false"] { color: #7a7180; }
 @keyframes wvBob { 50% { transform: translateY(-2px) rotate(-6deg); } }
 
-/* the paper card for an app (or the cabin's About) */
-.wv-panel { position: absolute; inset: 0; z-index: 90; display: grid; place-items: center; overflow: auto;
-  padding: max(64px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
-  background: rgba(30, 36, 60, .38); animation: wvFade .25s ease; }
-.wv-card { position: relative; width: min(880px, 100%); max-height: 100%; display: flex; background: #fbf6ea; color: #2a2230; border-radius: 6px;
-  box-shadow: 0 2px 0 rgba(0,0,0,.08), 0 34px 70px -28px rgba(10,10,30,.7); transform: rotate(-.5deg); animation: wvDrop .38s cubic-bezier(.2,.9,.25,1); }
-.wv-card::before { content: ""; position: absolute; z-index: 1; left: 50%; top: -13px; width: 128px; height: 28px; margin-left: -64px; transform: rotate(2deg);
-  background: color-mix(in srgb, var(--acc) 55%, transparent); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
-.wv-card-inner { position: relative; flex: 1; min-width: 0; overflow: auto; padding: 34px clamp(20px, 4vw, 36px) 30px; }
-.wv-close { position: absolute; top: 10px; right: 10px; padding: 8px 10px; border: 0; border-radius: 6px; background: transparent;
-  color: #6b6170; font: 600 13px/1 "Inter Tight", system-ui, sans-serif; cursor: pointer; }
+/* The card that comes out of a building. .wv-slot is where it ends up; .wv-fly carries it there from the
+   roof (--fx, --fy away, set by WinterCard); .wv-card is two leaves of card that open at the fold. --d is
+   when it leaves the building, the moment scene/village.ts makes the building spring up (CROUCH). */
+.wv-panel { --d: .42s; position: absolute; inset: 0; z-index: 90; display: grid; align-items: center; justify-items: end; overflow: auto; overscroll-behavior: contain;
+  padding: max(64px, env(safe-area-inset-top)) clamp(20px, 4.5vw, 84px) max(20px, env(safe-area-inset-bottom)); }
+.wv-panel::before { content: ""; position: fixed; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(10,34,36,0) 38%, rgba(10,34,36,.5) 78%);
+  animation: wvFade .8s ease .15s both; }
+/* with no village behind it, the card sits in the middle */
+.wv[data-status="failed"] .wv-panel { justify-items: center; }
+.wv[data-status="failed"] .wv-panel::before { background: rgba(10,34,36,.55); }
+.wv-slot { --fx: 0px; --fy: 46vh; position: relative; width: min(540px, 47vw); perspective: 1500px; }
+.wv-slot.alone { --d: .06s; }
+.wv-fly, .wv-card, .wv-leaf, .wv-leaf-top > .wv-face, .wv-stand, .wv-pops { transform-style: preserve-3d; }
+.wv-fly { animation: wvFly .74s linear var(--d) both; }
+.wv-card { --rx: 0deg; --ry: 0deg; position: relative; color: #2a2230; transform: rotateX(var(--rx)) rotateY(var(--ry)); transition: transform .35s ease-out; }
+.wv-leaf { position: relative; }
+.wv-leaf-top { transform-origin: 50% 100% 1.5px; animation: wvUnfold .78s cubic-bezier(.3, 1.35, .5, 1) calc(var(--d) + .5s) both; }
+.wv-face { position: relative; padding: 22px clamp(18px, 2.4vw, 30px); backface-visibility: hidden; background-color: #fbf6ea;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .28 0 0 0 0 .2 0 0 0 .16 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E"); }
+.wv-leaf-top > .wv-face { min-height: 120px; border-radius: 10px 10px 0 0; box-shadow: inset 0 0 0 1px rgba(120,95,60,.12), 0 -1px 0 #e4d9c3; }
+.wv-leaf-top > .wv-face::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(color-mix(in srgb, var(--acc) 20%, transparent), transparent 62%, rgba(70,45,60,.13)); }
+.wv-leaf-bottom > .wv-face { padding-top: 30px; padding-bottom: 26px; border-radius: 0 0 10px 10px;
+  box-shadow: inset 0 16px 18px -16px rgba(70,45,60,.35), 0 2px 0 #e4d9c3, 0 4px 0 #cfc2a8, 0 36px 60px -26px rgba(4,16,20,.75); }
+.wv-cover { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 0 0 10px 10px; backface-visibility: hidden; transform: rotateX(180deg);
+  background: color-mix(in srgb, var(--acc) 82%, #5a2030); box-shadow: inset 0 0 0 10px color-mix(in srgb, var(--acc) 82%, #5a2030), inset 0 0 0 12.5px #fbf1d8; }
+.wv-cover svg { width: 46%; max-height: 62%; fill: #fbf1d8; }
+/* a paper tail that points back at the building it came from */
+.wv-tail { position: absolute; background: #fbf6ea; clip-path: polygon(0 100%, 100% 0, 100% 100%); animation: wvPop .4s cubic-bezier(.3, 1.6, .5, 1) calc(var(--d) + .95s) both; }
+.wv-slot:not([data-roof]) .wv-tail { display: none; }
+[data-side="left"] .wv-tail { right: calc(100% - 1px); bottom: 76px; width: 44px; height: 40px; transform-origin: 100% 50%; clip-path: polygon(0 78%, 100% 0, 100% 100%); }
+[data-side="top"] .wv-tail { left: calc(50% - 22px); bottom: calc(100% - 1px); width: 44px; height: 26px; transform-origin: 50% 100%; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.wv-close { position: absolute; z-index: 2; top: 10px; right: 10px; padding: 8px 10px; border: 0; border-radius: 6px; background: transparent;
+  color: #5f5564; font: 600 13px/1 "Inter Tight", system-ui, sans-serif; cursor: pointer; transform: translateZ(1px); backface-visibility: hidden; }
 .wv-close:hover { background: #efe3cf; color: #2a2230; }
 .wv-close:focus-visible, .wv-go:focus-visible, .wv-bio .ln:focus-visible { outline: 3px solid #2a2230; outline-offset: 2px; }
-.wv-card-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: clamp(20px, 3vw, 34px); align-items: start; }
-.wv-card-grid.no-photo { grid-template-columns: minmax(0, 1fr); }
-.wv-photo { margin: 6px 0 0; padding: 10px 10px 36px; background: #fff; transform: rotate(1.3deg); position: relative;
-  box-shadow: 0 2px 0 rgba(0,0,0,.05), 0 14px 26px -16px rgba(0,0,0,.55); }
+/* the photo stands up off the page on a bent strip, in front of a paper sunburst */
+.wv-stand { position: relative; width: min(100%, max(230px, calc((100svh - 500px) * 1.5))); margin: 26px auto 0; }
+.wv-rays { position: absolute; inset: -12% -7% 0; opacity: .8; transform: translateZ(4px); animation: wvRays .8s cubic-bezier(.2, 1.3, .4, 1) calc(var(--d) + .84s) both;
+  background: repeating-conic-gradient(from 3deg at 50% 62%, color-mix(in srgb, var(--acc) 42%, transparent) 0 7.5deg, transparent 0 15deg);
+  -webkit-mask: radial-gradient(closest-side, #000 70%, transparent 71%); mask: radial-gradient(closest-side, #000 70%, transparent 71%); }
+.wv-photo { position: relative; margin: 0; padding: 10px 10px 36px; background: #fff; transform-origin: 50% 100%; backface-visibility: hidden;
+  transform: translateZ(26px) rotate(1.2deg); box-shadow: 0 2px 0 rgba(0,0,0,.06), 0 22px 26px -16px rgba(50,30,40,.6);
+  animation: wvStandUp .62s calc(var(--d) + .76s) both; }
 .wv-photo video { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; background: #e9e4da; }
-.wv-photo figcaption { position: absolute; left: 12px; right: 12px; bottom: 7px; font: 400 21px/1 "Caveat Brush", cursive; color: #4a4152;
+.wv-photo figcaption { position: absolute; left: 12%; right: 12%; bottom: 7px; font: 400 21px/1 "Caveat Brush", cursive; color: #4a4152; text-align: center;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.wv-card-text { display: grid; gap: 10px; min-width: 0; }
-.wv-kick { margin: 0; font: 600 11.5px/1 "Inter Tight", system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #7a7180; }
-.wv-card h2 { margin: 0; font: 800 clamp(28px, 4vw, 38px)/1.02 "Bricolage Grotesque", system-ui, sans-serif; letter-spacing: -.015em; color: #2a2230; text-wrap: balance; }
-.wv-tagline { margin: 0; font: 400 26px/1.05 "Caveat Brush", cursive; color: color-mix(in srgb, var(--acc) 65%, #2a2230); }
-.wv-blurb { margin: 0; font-size: 16px; line-height: 1.55; color: #3d3542; text-wrap: pretty; }
+.wv-symbol { width: 190px; margin: 0 auto; padding: 30px 10px 34px; text-align: center; font-size: 92px; line-height: 1; }
+.wv-avatar { width: 92px; height: 92px; margin: 10px auto 6px; display: grid; place-items: center; border-radius: 50%; font-size: 46px; background: #f6e3c4; backface-visibility: hidden;
+  box-shadow: inset 0 0 0 4px #fbf6ea, 0 0 0 2px #e0cfae, 0 16px 20px -12px rgba(50,30,40,.5); transform: translateZ(26px); transform-origin: 50% 100%;
+  animation: wvStandUp .62s calc(var(--d) + .76s) both; }
+/* trees and a snowdrift standing along the fold (the height is nothing, so they don't push the leaves apart) */
+.wv-pops { position: relative; height: 0; pointer-events: none; }
+.wv-pine { position: absolute; bottom: -8px; width: calc(70px * var(--s)); margin-left: calc(-35px * var(--s)); overflow: visible; transform-origin: 50% 100%; transform: translateZ(40px);
+  filter: drop-shadow(0 3px 2px rgba(50,30,50,.3)); animation: wvStandUp .55s calc(var(--d) + .88s + var(--i) * .07s) both; }
+.wv-drift { position: absolute; left: -10px; bottom: -14px; width: calc(100% + 20px); height: 30px; fill: #fdfbf6; transform: translateZ(48px); transform-origin: 50% 100%;
+  filter: drop-shadow(0 2px 1px rgba(80,80,120,.28)); animation: wvStandUp .5s calc(var(--d) + .84s) both; }
+.wv-card-text { display: grid; gap: 9px; min-width: 0; }
+.wv-card-text > * { animation: wvRise .46s cubic-bezier(.2, .9, .3, 1.15) calc(var(--d) + .74s + var(--n, 0) * .065s) both; }
+.wv-card-text > :nth-child(2) { --n: 1; } .wv-card-text > :nth-child(3) { --n: 2; } .wv-card-text > :nth-child(4) { --n: 3; } .wv-card-text > :nth-child(5) { --n: 4; }
+.wv-kick { margin: 0; font: 600 11.5px/1 "Inter Tight", system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #6b6170; }
+.wv-card h2 { margin: 0; font: 800 clamp(28px, 3.4vw, 40px)/1.02 "Bricolage Grotesque", system-ui, sans-serif; letter-spacing: -.015em; color: #2a2230; text-wrap: balance; }
+.wv-tagline { margin: 0; font: 400 26px/1.05 "Caveat Brush", cursive; color: color-mix(in srgb, var(--acc) 55%, #2a2230); }
+.wv-blurb { margin: 0; font-size: 16px; line-height: 1.5; color: #3d3542; text-wrap: pretty; }
 .wv-facts { list-style: none; margin: 2px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .wv-facts li { padding: 5px 10px 6px; border-radius: 999px; background: color-mix(in srgb, var(--acc) 16%, #fbf6ea); font-size: 13px; color: #4a4152; }
 .wv-facts b { font-weight: 700; color: #2a2230; font-variant-numeric: tabular-nums; }
-.wv-go { justify-self: start; display: inline-grid; gap: 3px; margin-top: 8px; padding: 12px 22px 13px; border-radius: 12px; background: #2a2230; color: #fbf6ea;
+.wv-go { justify-self: start; display: inline-grid; gap: 3px; margin-top: 6px; padding: 12px 22px 13px; border-radius: 12px; background: #2a2230; color: #fbf6ea;
   text-decoration: none; box-shadow: 0 4px 0 color-mix(in srgb, var(--acc) 80%, #000); transition: transform .12s ease, box-shadow .12s ease; }
+.wv-card-text > .wv-actions { animation: none; }
+.wv-card-text .wv-go { animation: wvStamp .42s cubic-bezier(.3, 1.4, .5, 1) calc(var(--d) + 1.15s) backwards; }
 .wv-go b { font: 800 20px/1 "Bricolage Grotesque", system-ui, sans-serif; letter-spacing: .08em; }
 .wv-go span { font: 500 12.5px/1.2 "Inter Tight", system-ui, sans-serif; opacity: .75; }
 .wv-go:hover { transform: translateY(-2px); box-shadow: 0 6px 0 color-mix(in srgb, var(--acc) 80%, #000); }
 .wv-go:active { transform: translateY(2px); box-shadow: 0 2px 0 color-mix(in srgb, var(--acc) 80%, #000); }
 .wv-go.soon { background: #b9b2bd; box-shadow: none; }
-.wv-actions { display: flex; flex-wrap: wrap; gap: 6px 12px; }
+/* the buttons share a row: the card is sized to fit the screen, with no height left for a second one. A long address is cut short. */
+.wv-actions { display: flex; gap: 12px; min-width: 0; }
+.wv-actions > a { min-width: 0; }
+.wv-actions > a > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* TRY IT HERE: the same button on light paper, so PLAY / LAUNCH stays the darker of the two */
-.wv-try-open { border: 0; text-align: left; cursor: pointer; color: #2a2230; background: color-mix(in srgb, var(--acc) 34%, #fbf6ea); }
-/* no room to run an app inside a card on a phone, and dragging in it would fight with the page: PLAY / LAUNCH only */
-@media (max-width: 760px), (pointer: coarse) { .wv-try-open { display: none; } }
-
-/* the live app running inside its card (components/winter/TryView.tsx). The card fills the screen below the
-   site nav and sits straight: its usual tilt would blur the app and throw off clicks. */
-.wv-card.trying { width: min(1500px, 100%); height: 100%; transform: none; animation: wvGrow .3s cubic-bezier(.2,.9,.25,1); }
-.wv-try { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 12px; }
-.wv-try-bar { display: flex; align-items: center; gap: 4px; padding: 0 0 10px; }
-.wv-try-bar h2 { flex: 1; min-width: 0; margin: 0 8px; font-size: 22px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.wv-try-btn { flex: none; padding: 10px 12px; border: 0; border-radius: 6px; background: transparent; color: #4a4152; text-decoration: none; white-space: nowrap;
-  font: 600 14px/1 "Inter Tight", system-ui, sans-serif; cursor: pointer; }
-.wv-try-btn:hover { background: #efe3cf; color: #2a2230; }
-.wv-try-btn:focus-visible, .wv-try iframe:focus-visible { outline: 3px solid #2a2230; outline-offset: 2px; }
-.wv-try-stage { position: relative; flex: 1; min-height: 0; background: color-mix(in srgb, var(--acc) 12%, #fbf6ea); }
-.wv-try-stage iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
-.wv-try-wait { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; font: 400 34px/1 "Caveat Brush", cursive; color: #4a4152; }
-
-.wv-about { display: grid; gap: 10px; max-width: 600px; margin: 0 auto; text-align: center; justify-items: center; }
-.wv-avatar { width: 72px; height: 72px; display: grid; place-items: center; border-radius: 50%; font-size: 36px; background: #f6e3c4;
-  box-shadow: inset 0 0 0 4px #fbf6ea, 0 0 0 2px #e0cfae; }
-.wv-about .wv-go { justify-self: center; }
-.wv-bio p { margin: 0 0 12px; font-size: 16.5px; line-height: 1.6; color: #3d3542; text-wrap: pretty; }
+.wv-go-try { flex: none; border: 0; text-align: left; cursor: pointer; color: #2a2230; background: color-mix(in srgb, var(--acc) 34%, #fbf6ea); }
+/* a phone has no room to run an app over the card, and dragging in it would fight with the page: PLAY / LAUNCH only */
+@media (max-width: 820px), (pointer: coarse) { .wv-go-try { display: none; } }
+.wv-bio p { margin: 0 0 12px; font-size: 16.5px; line-height: 1.55; color: #3d3542; text-wrap: pretty; }
 .wv-bio p:last-child { margin-bottom: 0; }
 .wv-bio .ln { color: #b1323b; font-weight: 600; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; white-space: nowrap; }
 .wv-bio .ln:hover { color: #2a2230; }
+
+/* the way out: everything folds flat, the card shuts, and the building takes it back (LEAVE_MS in WinterCard.tsx) */
+.wv-panel.leaving { pointer-events: none; }
+.wv-panel.leaving::before { animation: wvFade .4s ease reverse both; }
+.leaving .wv-fly { animation: wvFlyBack .36s cubic-bezier(.5, 0, .9, .6) .16s both; }
+.leaving .wv-leaf-top { animation: wvFold .24s cubic-bezier(.5, 0, .8, .7) both; }
+.leaving :is(.wv-photo, .wv-avatar, .wv-pine, .wv-drift, .wv-rays, .wv-tail, .wv-card-text > *, .wv-actions > *) { animation: wvAway .12s ease-in both; }
+
+/* the live app, on a sheet of paper over the card (components/winter/TryView.tsx). It fills the window below the site's
+   buttons. The card stays in place underneath, hidden, so it's still open to go back to. */
+.wv-panel.covered .wv-slot { visibility: hidden; }
+.wv-app { position: absolute; inset: 0; z-index: 91; display: flex; justify-content: center; background: rgba(10,34,36,.55); animation: wvFade .25s ease;
+  padding: max(64px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+.wv-sheet { width: min(1500px, 100%); min-width: 0; display: flex; flex-direction: column; padding: 10px 12px 12px; border-radius: 10px; background: #fbf6ea; color: #2a2230;
+  box-shadow: 0 2px 0 #e4d9c3, 0 4px 0 #cfc2a8, 0 36px 60px -26px rgba(4,16,20,.75); animation: wvSheet .32s cubic-bezier(.2,.9,.25,1); }
+.wv-sheet-bar { display: flex; align-items: center; gap: 4px; padding-bottom: 8px; }
+.wv-sheet-bar h2 { flex: 1; min-width: 0; margin: 0 8px; font: 800 22px/1.2 "Bricolage Grotesque", system-ui, sans-serif; letter-spacing: -.015em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wv-sheet-btn { flex: none; padding: 10px 12px; border: 0; border-radius: 6px; background: transparent; color: #4a4152; text-decoration: none; white-space: nowrap;
+  font: 600 14px/1 "Inter Tight", system-ui, sans-serif; cursor: pointer; }
+.wv-sheet-btn:hover { background: #efe3cf; color: #2a2230; }
+.wv-sheet-btn:focus-visible, .wv-sheet iframe:focus-visible { outline: 3px solid #2a2230; outline-offset: 2px; }
+.wv-sheet-app { position: relative; flex: 1; min-height: 0; background: color-mix(in srgb, var(--acc) 12%, #fbf6ea); }
+.wv-sheet-app iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.wv-sheet-wait { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; font: 400 34px/1 "Caveat Brush", cursive; color: #4a4152; }
+
 @keyframes wvFade { from { opacity: 0; } }
-@keyframes wvGrow { from { opacity: .4; transform: scale(.96); } }
-@keyframes wvDrop { from { opacity: 0; transform: translateY(18px) rotate(1.5deg); } }
-@media (max-width: 760px) {
-  .wv-card-grid { grid-template-columns: minmax(0, 1fr); }
-  .wv-photo { max-width: 480px; }
+@keyframes wvSheet { from { opacity: .4; transform: scale(.96); } }
+/* out of the roof small, up over the top in an arc, then settle */
+@keyframes wvFly {
+  0% { transform: translate3d(var(--fx), var(--fy), 0) scale(.03) rotate(-24deg); opacity: 0; animation-timing-function: cubic-bezier(.2, .7, .5, 1); }
+  6% { opacity: 1; }
+  46% { transform: translate3d(calc(var(--fx) * .5), calc(var(--fy) * .5 - 17vh), 0) scale(.44) rotate(16deg) rotateX(50deg) rotateY(-46deg); opacity: 1; animation-timing-function: cubic-bezier(.5, .1, .7, 1); }
+  80% { transform: translate3d(0, 8px, 0) scale(1.045) rotate(-1.8deg); animation-timing-function: ease-in-out; }
+  100% { transform: none; }
+}
+@keyframes wvFlyBack { from { transform: none; } 45% { transform: translate3d(calc(var(--fx) * .34), calc(var(--fy) * .34 - 11vh), 0) scale(.52) rotate(-9deg); opacity: 1; } to { transform: translate3d(var(--fx), var(--fy), 0) scale(.03) rotate(20deg); opacity: 0; } }
+@keyframes wvUnfold { from { transform: rotateX(-180deg); } }
+@keyframes wvFold { to { transform: rotateX(-180deg); } }
+/* up on its hinge, a knock against the page behind, and back */
+@keyframes wvStandUp {
+  0% { transform: translateZ(4px) rotateX(-94deg); opacity: 0; animation-timing-function: cubic-bezier(.4, .2, .8, .8); }
+  10% { opacity: 1; }
+  55% { transform: translateZ(26px) rotateX(0) scaleY(1.03); animation-timing-function: cubic-bezier(.2, .7, .5, 1); }
+  74% { transform: translateZ(26px) rotateX(-15deg); animation-timing-function: cubic-bezier(.5, 0, .7, .6); }
+}
+@keyframes wvRays { from { transform: translateZ(4px) scale(.1) rotate(-40deg); opacity: 0; } }
+@keyframes wvPop { from { transform: scale(0); } }
+@keyframes wvRise { from { opacity: 0; transform: translateY(18px) rotateX(-50deg); } }
+@keyframes wvStamp { from { opacity: 0; transform: scale(1.7) rotate(-9deg); } 60% { opacity: 1; } }
+@keyframes wvAway { to { opacity: 0; transform: rotateX(-80deg); } }
+/* no room beside the building: the card goes under it, and scrolls up over it if it's long */
+@media (max-width: 820px) {
+  .wv-panel { justify-items: center; align-items: start; padding: max(30svh, 200px) 14px max(20px, env(safe-area-inset-bottom)); }
+  .wv-panel::before { background: linear-gradient(rgba(10,34,36,0) 30%, rgba(10,34,36,.5) 60%); }
+  .wv-slot { width: min(520px, 100%); }
+  /* as big as it can be while the app's name and button still fit on the screen */
+  .wv-stand { width: clamp(200px, calc(160svh - 868px), min(100%, 320px)); }
+  .wv-leaf-bottom > .wv-face { padding-top: 24px; }
+  .wv-photo figcaption { left: 3%; right: 3%; font-size: 13.5px; bottom: 10px; }
+  .wv-pine { width: calc(54px * var(--s)); margin-left: calc(-27px * var(--s)); }
+  /* the button stays in reach at the bottom of the screen while the card scrolls under it */
+  .wv-actions { display: contents; }
+  .wv-card-text .wv-go { position: sticky; bottom: 18px; justify-self: stretch; text-align: center; box-shadow: 0 4px 0 color-mix(in srgb, var(--acc) 80%, #000), 0 0 0 10px #f9f4e8; }
 }
 @media (max-width: 560px) {
   .wv-hint { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 58px); max-width: calc(100vw - 32px); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .wv-panel, .wv-card, .wv-music svg { animation: none !important; }
+  .wv-panel::before, .wv-slot *, .wv-app, .wv-sheet, .wv-music svg { animation: none !important; transition: none !important; }
   .float, .about-avatar,
   .bp-float, .bp-shadow, .bs-rays, .bs-glow, .bs-hint, .bp-ring, .bp-orb i, .bp-gloss, .bp-sticker, .bp-fan .m3,
   .sc-reticle, .sc-shutter, .rs-caption, .launch, .launch::after { animation: none !important; }

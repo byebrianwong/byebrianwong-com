@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Winter Village redesigns</title>
+<meta name="claude:search" content="Six live 3D redesigns of the Winter Village home page for byebrianwong.com, all made from cut paper and papier-mâché: a pop-up book, a snow globe, a lantern-lit shadow box, a paper mountain, a little planet and an advent house. Pick a picture to open its full-screen scene, look around, and click a building to see its app. A design comparison gallery built with three.js.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Caveat+Brush&family=Inter+Tight:wght@400;500;600&display=swap">
+<style>
+:root { color-scheme: light dark; --bg: light-dark(#f3ead9, #1f1b30); --ink: light-dark(#2a2230, #f6efe2); --soft: light-dark(#5b5063, #c4bace); --card: #fbf6ea; --cardink: #2a2230; --brown: #8a5a3b; --berry: #b7323a; }
+:root[data-theme=light] { color-scheme: light; } :root[data-theme=dark] { color-scheme: dark; }
+* { box-sizing: border-box; min-width: 0; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 17px/1.5 "Inter Tight", system-ui, sans-serif; overflow-x: clip; }
+body.open { overflow: hidden; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+/* The gallery */
+.gallery { max-width: 1440px; margin: 0 auto; padding: clamp(22px, 3.4vw, 48px) max(4vw, 16px) 64px; }
+.gallery > header { display: grid; gap: 8px; margin-bottom: clamp(20px, 2.6vw, 34px); }
+h1 { margin: 0; font: 400 clamp(38px, 5vw, 58px)/1 "Caveat Brush", cursive; }
+.gallery > header p { margin: 0; max-width: 62ch; color: var(--soft); text-wrap: pretty; }
+.grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 370px), 1fr)); gap: clamp(22px, 2.6vw, 38px); }
+.grid a { display: block; color: inherit; text-decoration: none; }
+.print { display: block; background: var(--card); padding: 10px; border-radius: 5px; box-shadow: 0 2px 0 rgba(0,0,0,.1), 0 20px 34px -20px rgba(30,16,40,.62); transition: transform .22s ease, box-shadow .22s ease; }
+.print img { display: block; width: 100%; height: auto; aspect-ratio: 16/10; object-fit: cover; border-radius: 2px; }
+.grid a:hover .print, .grid a:focus-visible .print { transform: translateY(-5px); box-shadow: 0 2px 0 rgba(0,0,0,.1), 0 32px 44px -22px rgba(30,16,40,.7); }
+.grid h2 { margin: 16px 0 2px; font: 400 31px/1.05 "Caveat Brush", cursive; }
+.grid p { margin: 0; color: var(--soft); max-width: 56ch; text-wrap: pretty; }
+
+/* The live scene */
+.viewer { position: fixed; inset: 0; z-index: 10; background: #1f1b30; color: var(--cardink); overflow: hidden; }
+.viewer[hidden] { display: none; }
+.stage, .stage canvas, .poster { position: absolute; inset: 0; width: 100%; height: 100%; }
+.stage canvas { display: block; }
+.poster { object-fit: cover; filter: blur(9px) saturate(.9); transform: scale(1.04); transition: opacity .6s ease; pointer-events: none; }
+.poster.clear { filter: none; transform: none; } .poster.gone { opacity: 0; }
+.wait { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); width: max-content; max-width: calc(100% - 40px); padding: 12px 20px; text-align: center; }
+.wait[hidden], .tag[hidden], .card[hidden], .places[hidden] { display: none; }
+.paper { background: var(--card); color: var(--cardink); border: 0; border-radius: 6px; box-shadow: 0 2px 0 rgba(0,0,0,.1), 0 14px 28px -12px rgba(16,12,36,.62); }
+.viewer :focus-visible { outline-color: #2a2230; box-shadow: 0 0 0 3px #fff; }
+.btn { min-height: 44px; padding: 0 16px; font-weight: 600; font-size: 15px; display: inline-flex; align-items: center; gap: 8px; transition: transform .15s ease, background .15s ease; }
+.btn:hover { background: #fff; transform: translateY(-1px); }
+.btn svg { width: 18px; height: 18px; flex: none; }
+.back { position: absolute; left: 16px; top: 16px; }
+.list { position: absolute; right: 16px; top: 16px; }
+.places { position: absolute; right: 16px; top: 68px; width: 250px; max-height: calc(100% - 190px); overflow: auto; margin: 0; padding: 8px; list-style: none; }
+.places button { width: 100%; min-height: 40px; padding: 4px 12px; border: 0; border-radius: 4px; background: none; text-align: start; font-weight: 500; font-size: 15px; }
+.places button:hover, .places button:focus-visible { background: #efe3cf; }
+.bar { position: absolute; left: 16px; right: 16px; bottom: 16px; display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; pointer-events: none; }
+.bar > * { pointer-events: auto; }
+.name { padding: 11px 18px 12px; max-width: 380px; }
+.name h2 { margin: 0; font: 400 28px/1.05 "Caveat Brush", cursive; }
+.name p { margin: 3px 0 0; font-size: 15px; line-height: 1.4; color: #4a4152; }
+.swap { display: flex; gap: 8px; align-items: center; }
+.swap a { display: block; width: 74px; padding: 4px; line-height: 0; transition: transform .15s ease; }
+.swap a img { width: 100%; aspect-ratio: 16/10; object-fit: cover; border-radius: 3px; }
+.swap a:hover { transform: translateY(-3px); } .swap a[aria-current] { transform: translateY(-7px); background: var(--berry); }
+.round { width: 44px; padding: 0; justify-content: center; border-radius: 50%; }
+.tag { position: absolute; left: 0; top: 0; padding: 8px 14px 9px; max-width: 250px; pointer-events: none; }
+.tag b { display: block; font: 400 24px/1.05 "Caveat Brush", cursive; } .tag span { font-size: 14px; line-height: 1.3; color: #4a4152; display: block; }
+.card { position: absolute; left: 50%; top: 50%; width: min(420px, calc(100% - 32px)); padding: 26px 26px 24px; transform: translate(-50%, -50%) rotate(-.6deg); }
+.card::before { content: ""; position: absolute; top: -12px; left: 50%; width: 112px; height: 25px; margin-left: -56px; background: rgba(230,180,80,.82); transform: rotate(2deg); }
+.card h3 { margin: 0 36px 2px 0; font: 400 34px/1.02 "Caveat Brush", cursive; }
+.card .t { margin: 0 0 10px; font-weight: 600; color: var(--brown); } .card .x { margin: 0 0 18px; }
+.card .go { background: var(--berry); color: #fff; text-decoration: none; } .card .go:hover { background: #a02a32; }
+.card .shut { position: absolute; right: 10px; top: 10px; width: 44px; padding: 0; justify-content: center; background: none; border: 0; } .card .shut:hover { background: #efe3cf; }
+@media (max-width: 1020px) { .swap a { display: none; } }
+@media (max-width: 600px) { .name { flex: 1; padding: 9px 14px 10px; } .name h2 { font-size: 25px; } .name p { font-size: 14px; } .bar { gap: 10px; } .bar, .back { left: 12px; } .bar, .list, .places { right: 12px; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/" } }</script>
+</head>
+<body>
+<main class="gallery" id="gallery">
+  <header>
+    <h1>Six new winter villages</h1>
+    <p>All six use the same paper kit: thick card, papier-mâché snow and cut-out villagers. Each one is a live 3D scene with every app in it. Pick a picture to go inside.</p>
+  </header>
+  <ul class="grid" id="grid"></ul>
+</main>
+
+<section class="viewer" id="viewer" aria-label="Live scene" hidden>
+  <div class="stage" id="stage"></div>
+  <img class="poster" id="poster" alt="">
+  <p class="wait paper" id="wait" role="status">Loading the 3D scene…</p>
+  <div class="tag paper" id="tag" hidden><b></b><span></span></div>
+  <a class="btn paper back" id="back" href="#gallery" style="text-decoration:none"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l-6 6 6 6"/></svg>All six</a>
+  <button class="btn paper list" id="list" aria-expanded="false" aria-controls="places">Places</button>
+  <ul class="places paper" id="places" hidden></ul>
+  <div class="bar">
+    <div class="name paper"><h2 id="name"></h2><p id="hint"></p></div>
+    <nav class="swap" aria-label="Switch design" id="swap"></nav>
+  </div>
+  <div class="card paper" id="card" role="dialog" aria-labelledby="cardname" hidden>
+    <button class="btn shut" id="shut" aria-label="Close"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg></button>
+    <h3 id="cardname"></h3><p class="t"></p><p class="x"></p><a class="btn go" target="_blank" rel="noopener"></a>
+  </div>
+</section>
+<script type="module" src="./app.js"></script>
+</body>
+</html>

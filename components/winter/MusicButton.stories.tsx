@@ -4,7 +4,7 @@ import MusicButton from './MusicButton';
 
 /**
  * The winter village's music switch. It sits in the bottom-right corner of
- * the village (shown here on the village's sky colour): music notes while the
+ * the village (shown here on the colour of its desk): music notes while the
  * carols play, a muted speaker otherwise.
  */
 const meta = {

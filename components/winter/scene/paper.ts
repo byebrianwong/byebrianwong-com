@@ -1,7 +1,7 @@
 // Paper for the winter village: canvas-drawn textures and cut-paper figures.
 //
-// Everything here draws into 2D canvases. The figures (people, trees, the
-// snowman) are drawn flat, then `paperize` cuts them out with a white margin
+// Everything here draws into 2D canvases. The figures (people, the dog, the
+// bird) are drawn flat, then `paperize` cuts them out with a white margin
 // and presses paper grain into them, the way a hand-cut paper figure looks.
 // The canvases are cached at module level and shared by every mount of the
 // scene; each renderer makes its own textures from them.
@@ -9,11 +9,6 @@
 export const TAU = Math.PI * 2;
 export const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-export const smooth = (a: number, b: number, x: number) => {
-  const t = clamp((x - a) / (b - a), 0, 1);
-  return t * t * (3 - 2 * t);
-};
-
 /** A seeded random number generator (mulberry32), so the village looks the same every visit. */
 export function rng(seed: number) {
   let a = seed >>> 0 || 1;
@@ -71,7 +66,7 @@ const circ = (g: G, x: number, y: number, r: number) => { g.beginPath(); g.arc(x
 const rr = (g: G, x: number, y: number, w: number, h: number, r: number) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
 const seg = (g: G, a: number, b: number, c: number, d: number) => { g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.stroke(); };
 /** A soft drop shadow under the next shapes, like a layer of paper sitting on another. */
-const SH = (g: G, a = 0.26, b = 3, y = 1.5) => { g.shadowColor = `rgba(28,22,48,${a})`; g.shadowBlur = b; g.shadowOffsetY = y; g.shadowOffsetX = 0; };
+const SH = (g: G, a = 0.26, b = 3, y = 1.5) => { g.shadowColor = `rgba(28,22,48,${a})`; g.shadowBlur = b * SHARP; g.shadowOffsetY = y * SHARP; g.shadowOffsetX = 0; };
 const NOSH = (g: G) => { g.shadowColor = "transparent"; g.shadowBlur = 0; g.shadowOffsetY = 0; };
 
 /* ---------------- paper grain ---------------- */
@@ -132,7 +127,7 @@ export const macheSheet = () => cached("mache", () => paperCanvas(512, true, 9))
 export function paperize(src: HTMLCanvasElement, { border = 5, fill = "#fbf8f1", grain = true } = {}) {
   const w = src.width, h = src.height, c = mk(w, h), g = ctx2d(c);
   if (border > 0) {
-    for (const r of [border, border * 0.55]) for (let i = 0; i < 18; i++) { const a = (i / 18) * TAU; g.drawImage(src, Math.cos(a) * r, Math.sin(a) * r); }
+    for (const r of [border, border * 0.55]) for (let i = 0; i < 36; i++) { const a = (i / 36) * TAU; g.drawImage(src, Math.cos(a) * r, Math.sin(a) * r); }
     g.globalCompositeOperation = "source-in"; g.fillStyle = fill; g.fillRect(0, 0, w, h); g.globalCompositeOperation = "source-over";
   }
   g.drawImage(src, 0, 0);
@@ -143,10 +138,12 @@ export function paperize(src: HTMLCanvasElement, { border = 5, fill = "#fbf8f1",
   }
   return c;
 }
+/** Drawings are made this many times bigger than the sizes they're written in, so they stay sharp when the camera is close. */
+const SHARP = 2.5;
 const cut = (w: number, h: number, draw: (g: G, w: number, h: number) => void, opts?: Parameters<typeof paperize>[1]) => {
-  const t = mk(w, h);
-  draw(ctx2d(t), w, h);
-  return paperize(t, opts);
+  const t = mk(w * SHARP, h * SHARP), g = ctx2d(t);
+  g.scale(SHARP, SHARP); draw(g, w, h);
+  return paperize(t, { ...opts, border: (opts?.border ?? 5) * SHARP });
 };
 
 /* ---------------- people ---------------- */
@@ -217,51 +214,6 @@ function drawPerson(g: G, o: Outfit & { pose: Pose; skates?: boolean; medal?: st
 export const personCanvas = (o: Outfit, pose: Pose, skates = false, medal: string | null = null) =>
   cached("person" + JSON.stringify([o, pose, skates, medal]), () => cut(120, 220, (g) => drawPerson(g, { ...o, pose, skates, medal }), { border: 5 }));
 
-function drawSledKid(g: G, o: Outfit) {
-  g.lineCap = "round"; g.lineJoin = "round"; SH(g);
-  g.strokeStyle = "#5b3a29"; g.lineWidth = 5; g.beginPath(); g.moveTo(18, 112); g.lineTo(140, 112); g.quadraticCurveTo(160, 112, 156, 94); g.stroke();
-  seg(g, 40, 112, 40, 100); seg(g, 116, 112, 116, 100);
-  g.fillStyle = "#c8463d"; rr(g, 16, 86, 132, 18, 6); g.fill();
-  g.strokeStyle = o.pants; g.lineWidth = 12; seg(g, 72, 82, 118, 80);
-  g.fillStyle = "#3b2b25"; g.beginPath(); g.ellipse(122, 78, 9, 6, -0.3, 0, TAU); g.fill();
-  g.fillStyle = o.coat; g.beginPath(); g.ellipse(64, 64, 22, 26, -0.2, 0, TAU); g.fill();
-  g.strokeStyle = o.coat; g.lineWidth = 11; seg(g, 58, 50, 40, 20); seg(g, 72, 50, 86, 18);
-  g.fillStyle = o.mitt; circ(g, 40, 20, 6); g.fill(); circ(g, 86, 18, 6); g.fill();
-  g.fillStyle = o.scarf; rr(g, 46, 36, 34, 11, 5); g.fill();
-  g.fillStyle = o.skin; circ(g, 64, 26, 15); g.fill();
-  NOSH(g); g.fillStyle = "#2a2230"; circ(g, 71, 24, 2); g.fill(); g.fillStyle = "#5b2430"; circ(g, 72, 32, 2.6); g.fill();
-  SH(g, 0.2, 2, 1); g.fillStyle = o.hat; g.beginPath(); g.arc(64, 22, 16, Math.PI, 0); g.closePath(); g.fill();
-  g.fillStyle = "#fbf6ea"; rr(g, 46, 17, 36, 8, 4); g.fill(); circ(g, 64, 5, 6); g.fill();
-  NOSH(g);
-}
-export const sledCanvas = (o: Outfit) => cached("sled" + JSON.stringify(o), () => cut(170, 130, (g) => drawSledKid(g, o), { border: 5 }));
-
-function drawSnowman(g: G) {
-  SH(g, 0.22, 4, 2);
-  const ball = (x: number, y: number, r: number) => {
-    const gr = g.createRadialGradient(x - r * 0.35, y - r * 0.35, r * 0.2, x, y, r);
-    gr.addColorStop(0, "#ffffff"); gr.addColorStop(1, "#d9e2ef"); g.fillStyle = gr; circ(g, x, y, r); g.fill();
-  };
-  ball(65, 162, 38); ball(65, 104, 29); ball(65, 60, 21);
-  NOSH(g); g.strokeStyle = "#6b4a33"; g.lineWidth = 4; g.lineCap = "round";
-  seg(g, 40, 100, 12, 76); seg(g, 22, 84, 14, 92); seg(g, 90, 100, 118, 80); seg(g, 108, 86, 116, 94);
-  g.fillStyle = "#2a2230"; [[58, 56], [72, 56], [65, 96], [65, 110]].forEach(([x, y]) => { circ(g, x, y, 2.8); g.fill(); });
-  g.fillStyle = "#ef8a2c"; g.beginPath(); g.moveTo(66, 61); g.lineTo(92, 65); g.lineTo(66, 67); g.closePath(); g.fill();
-  SH(g, 0.2, 2, 1); g.fillStyle = "#c8463d"; rr(g, 42, 76, 46, 10, 5); g.fill(); rr(g, 72, 78, 10, 26, 4); g.fill();
-  NOSH(g);
-}
-/** The snowman without its hat, which is its own cutout (`hatCanvas`) so a snowball can knock it off. */
-export const snowmanCanvas = () => cached("snowman", () => cut(130, 210, drawSnowman, { border: 5 }));
-/**
- * The snowman's top hat. Its centre sits at (65, 31) on the snowman's canvas, and it's drawn at the
- * same scale, so it goes back on at that spot.
- */
-export const hatCanvas = () => cached("hat", () => cut(70, 46, (g) => {
-  g.translate(-30, -8); SH(g, 0.2, 2, 1);
-  g.fillStyle = "#2a2230"; rr(g, 49, 18, 32, 24, 2); g.fill(); rr(g, 40, 38, 50, 6, 3); g.fill();
-  g.fillStyle = "#2f6b55"; g.fillRect(49, 32, 32, 5); NOSH(g);
-}, { border: 5 }));
-
 /** A little red bird, facing right, with its wing up or down (two frames of flapping). */
 export const birdCanvas = (up: boolean) => cached("bird" + up, () => cut(84, 70, (g) => {
   g.lineJoin = "round"; SH(g, 0.22, 2, 1);
@@ -289,56 +241,6 @@ function drawDog(g: G) {
 }
 export const dogCanvas = () => cached("dog", () => cut(126, 86, drawDog, { border: 4 }));
 
-/* ---------------- trees ---------------- */
-
-interface TreeStyle { c1: string; c2: string; seed: number; big?: boolean; tiers?: [number, number, number][] }
-
-function drawTree(g: G, o: TreeStyle, W: number, H: number) {
-  const R = rng(o.seed), cx = W / 2;
-  g.lineJoin = "round"; SH(g, 0.25, 4, 2);
-  g.fillStyle = "#6b4a33"; rr(g, cx - 8, H - 46, 16, 36, 3); g.fill();
-  const tiers = o.tiers ?? [[H - 34, H * 0.55, W * 0.9], [H * 0.7, H * 0.33, W * 0.72], [H * 0.5, 12, W * 0.5]];
-  tiers.forEach(([base, apex, w], ti) => {
-    const n = 5, tips: number[] = [];
-    g.beginPath(); g.moveTo(cx, apex); g.lineTo(cx + w / 2, base);
-    for (let i = n - 1; i >= 0; i--) {
-      const x0 = cx - w / 2 + (w * (i + 1)) / n, x1 = cx - w / 2 + (w * i) / n;
-      g.quadraticCurveTo((x0 + x1) / 2, base + 9 + R() * 5, x1, base); tips.push((x0 + x1) / 2);
-    }
-    g.closePath(); g.fillStyle = ti % 2 ? o.c2 : o.c1; g.fill();
-    g.save(); g.clip(); NOSH(g); g.fillStyle = "rgba(10,30,25,.22)";
-    g.beginPath(); g.moveTo(cx + 2, apex); g.lineTo(cx + w, base + 20); g.lineTo(cx + w, apex); g.fill(); g.restore();
-    SH(g, 0.18, 2, 1); g.fillStyle = "#fbfcff";
-    tips.forEach((x) => { circ(g, x, base + 2, (w / n) * 0.28); g.fill(); });
-    g.beginPath(); g.moveTo(cx, apex - 2); g.lineTo(cx + w * 0.17, apex + (base - apex) * 0.32);
-    g.quadraticCurveTo(cx, apex + (base - apex) * 0.42, cx - w * 0.17, apex + (base - apex) * 0.32); g.closePath(); g.fill();
-    SH(g, 0.25, 4, 2);
-  });
-  NOSH(g);
-  if (o.big) {
-    const cols = ["#c8463d", "#e8b04a", "#5a8fb0", "#fbf6ea", "#7a4466"];
-    for (let i = 0; i < 34; i++) {
-      const t = R(), y = lerp(40, H - 60, t), half = lerp(W * 0.12, W * 0.4, t) * 0.85, x = cx + (R() * 2 - 1) * half;
-      SH(g, 0.25, 2, 1); g.fillStyle = cols[i % cols.length]; circ(g, x, y, 5 + R() * 3); g.fill();
-    }
-    NOSH(g); g.fillStyle = "#f2c14e"; g.beginPath();
-    for (let i = 0; i < 10; i++) { const r = i % 2 ? 9 : 22, a = -Math.PI / 2 + (i * Math.PI) / 5; g.lineTo(cx + Math.cos(a) * r, 26 + Math.sin(a) * r); }
-    g.closePath(); g.fill();
-  }
-}
-const TREE_STYLES: TreeStyle[] = [
-  { c1: "#2f6b55", c2: "#24574a", seed: 1 }, { c1: "#3f7d5c", c2: "#2f6b4c", seed: 2 },
-  { c1: "#4b6f4f", c2: "#3c5d40", seed: 3 }, { c1: "#2a5d5a", c2: "#214c49", seed: 4 },
-];
-export const TREE_VARIANTS = TREE_STYLES.length;
-export const treeCanvas = (i: number) => cached("tree" + i, () => cut(160, 260, (g, w, h) => drawTree(g, TREE_STYLES[i], w, h), { border: 5 }));
-export const bigTreeCanvas = () =>
-  cached("bigtree", () =>
-    cut(300, 520, (g, w, h) => drawTree(g, {
-      c1: "#2f6b55", c2: "#265e4a", seed: 7, big: true,
-      tiers: [[h - 34, h * 0.62, w * 0.94], [h * 0.78, h * 0.44, w * 0.8], [h * 0.6, h * 0.27, w * 0.62], [h * 0.43, h * 0.12, w * 0.45], [h * 0.25, 30, w * 0.3]],
-    }, w, h), { border: 6 }));
-
 /* ---------------- small things ---------------- */
 
 export const puffCanvas = () => cached("puff", () => cut(96, 96, (g) => {
@@ -352,13 +254,6 @@ export const flakeCanvas = () => cached("flake", () => {
   return c;
 });
 
-export const glowCanvas = () => cached("glow", () => {
-  const c = mk(64, 64), g = ctx2d(c), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-  gr.addColorStop(0, "rgba(255,214,140,.9)"); gr.addColorStop(0.35, "rgba(255,190,110,.35)"); gr.addColorStop(1, "rgba(255,180,100,0)");
-  g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
-  return c;
-});
-
 export const noteCanvas = () => cached("note", () => cut(60, 80, (g) => {
   g.fillStyle = "#2a2230"; g.beginPath(); g.ellipse(22, 62, 11, 8, -0.4, 0, TAU); g.fill(); g.fillRect(30, 12, 4, 50);
   g.beginPath(); g.moveTo(30, 12); g.quadraticCurveTo(50, 20, 46, 40); g.lineTo(42, 38); g.quadraticCurveTo(44, 26, 34, 22); g.fill();
@@ -369,20 +264,6 @@ export const starCanvas = () => cached("star", () => cut(80, 80, (g) => {
   for (let i = 0; i < 10; i++) { const r = i % 2 ? 13 : 32, a = -Math.PI / 2 + (i * Math.PI) / 5; g.lineTo(40 + Math.cos(a) * r, 42 + Math.sin(a) * r); }
   g.closePath(); g.fill();
 }, { border: 4 }));
-
-/** The rink: pale ice criss-crossed with skate marks. */
-export const iceCanvas = () => cached("ice", () => {
-  const c = mk(512, 512), g = ctx2d(c), R = rng(11);
-  const gr = g.createRadialGradient(240, 220, 30, 256, 256, 300); gr.addColorStop(0, "#dcedf3"); gr.addColorStop(1, "#a9cfdf");
-  g.fillStyle = gr; g.fillRect(0, 0, 512, 512);
-  g.strokeStyle = "rgba(255,255,255,.55)"; g.lineCap = "round";
-  for (let i = 0; i < 46; i++) {
-    g.lineWidth = 0.8 + R() * 1.6; g.beginPath();
-    g.ellipse(256 + (R() - 0.5) * 80, 256 + (R() - 0.5) * 80, 60 + R() * 180, 40 + R() * 150, R() * TAU, R() * TAU, R() * TAU + 1 + R() * 2);
-    g.stroke();
-  }
-  return paperize(c, { border: 0 });
-});
 
 const HAND = '"Caveat Brush", "Marker Felt", "Comic Sans MS", cursive';
 const DISPLAY = '"Bricolage Grotesque", system-ui, sans-serif';
@@ -413,18 +294,6 @@ export const signCanvas = (text: string, accent: string) => cached("sign" + text
 }, { border: 6 }));
 
 /* ---------------- pictures pasted on the app buildings ---------------- */
-
-export const cerealLabelCanvas = (accent: string) => cached("cereal" + accent, () => cut(256, 300, (g, w) => {
-  g.fillStyle = accent; g.fillRect(0, 0, w, 300); g.fillStyle = "#fbf6ea"; rr(g, 18, 18, w - 36, 70, 10); g.fill();
-  g.fillStyle = "#2a2230"; g.font = `800 44px ${DISPLAY}`; g.textAlign = "center"; g.fillText("BORING", w / 2, 68);
-  g.fillStyle = "#fbf6ea"; g.beginPath(); g.ellipse(w / 2, 210, 88, 40, 0, 0, Math.PI); g.fill(); g.fillStyle = "#d7a15b";
-  for (let i = 0; i < 16; i++) { circ(g, w / 2 - 70 + (i % 8) * 20, 200 - (i > 7 ? 10 : 0), 9); g.fill(); }
-  g.fillStyle = "#2a2230"; g.font = `600 22px "Inter Tight", system-ui, sans-serif`; g.fillText("100% CEREAL", w / 2, 120);
-}, { border: 0 }));
-
-export const numberCanvas = (n: string) => cached("num" + n, () => cut(120, 140, (g) => {
-  g.fillStyle = n === "2" ? "#e4e7ee" : "#fbf6ea"; g.font = `800 120px ${DISPLAY}`; g.textAlign = "center"; g.fillText(n, 60, 118);
-}, { border: 0 }));
 
 /** Triveal's clock counts clues down: 4, 3, 2, 1. */
 export const clockCanvas = () => cached("clock", () => cut(200, 200, (g) => {

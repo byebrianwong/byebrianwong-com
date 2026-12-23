@@ -4,16 +4,16 @@ import WinterVillage from "@/components/winter/WinterVillage";
 export const metadata: Metadata = {
   title: "Brian Wong · Winter Village",
   description:
-    "A papier-mâché winter village where every building is an app or game built by Brian Wong. Look around, then step inside.",
+    "A pop-up book of a winter village, where every building is an app or game built by Brian Wong. Look around, then open one.",
   openGraph: {
     title: "Brian Wong · Winter Village",
-    description: "A papier-mâché winter village of apps and games. Look around, then step inside.",
+    description: "A pop-up book of apps and games. Look around, then open one.",
     type: "website",
   },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#c7cde6",
+  themeColor: "#1b524e",
 };
 
 export default function Home() {

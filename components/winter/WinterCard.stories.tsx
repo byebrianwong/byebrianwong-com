@@ -14,12 +14,13 @@ const notGame = APPS.find((a) => !a.game && a.reel)!;
 const standIn = `data:text/html,${encodeURIComponent('<title>App</title><body style="margin:0;display:grid;place-items:center;height:100vh;background:#1b1530;color:#fff;font:600 28px sans-serif">The live app runs here')}`;
 
 /**
- * The paper card that opens when you step into a building in the winter
- * village: the app's footage pinned up like a photo, what it is, and a PLAY or
- * LAUNCH button. Most apps also have a TRY IT HERE button, which runs the live
- * app inside the card. The log cabin opens Brian's bio instead. It covers the
- * village (shown here as its sky colour) and closes on Close, Escape, or a
- * click outside the card.
+ * The folded paper card that comes out of a building in the winter village:
+ * the app's footage pinned up like a photo, what it is, and a PLAY or LAUNCH
+ * button. Most apps also have a TRY IT HERE button, which runs the live app on
+ * a sheet over the card. The log cabin holds Brian's bio instead. In the village it shoots
+ * out of the building's roof and lands beside it; here, with no village (just
+ * the colour of its desk), it rises from below. It closes on Close, Escape, or
+ * a click outside the card, and folds back up on the way out.
  */
 const meta = {
   component: WinterCard,
@@ -70,7 +71,7 @@ export const WithFootage: Story = {
   },
 };
 
-/** An app that can't run inside another page has no `tryUrl`, so its card only offers PLAY or LAUNCH. Looks like `App`, so it isn't snapshotted. */
+/** An app that can't run inside another page has no `tryUrl`, so its card only offers PLAY or LAUNCH. */
 export const NoTryButton: Story = {
   args: { target: { ...plain(notGame), tryUrl: undefined } },
   parameters: { chromatic: { disableSnapshot: true } },
@@ -80,36 +81,39 @@ export const NoTryButton: Story = {
   },
 };
 
-/** TRY IT HERE grows the card and runs the live app inside it, under a bar with a way back, a link to the full site and Close. */
+/** TRY IT HERE runs the live app on a sheet over the card, under a bar with a way back, a link to the full site and Close. */
 export const Trying: Story = {
   args: { target: { ...plain(notGame), tryUrl: standIn }, onTry: fn() },
   play: async ({ canvas, canvasElement, args, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: `Try ${notGame.name} here` }));
     const frame = canvas.getByTitle(`${notGame.name}, running live`);
     await expect(frame).toHaveAttribute('src', standIn);
-    // The app gets nearly all of the card's height.
+    // The app gets nearly all of the window's height.
     await expect(frame.clientHeight).toBeGreaterThan(500);
-    await expect(canvas.getByRole('dialog', { name: notGame.name })).toBeInTheDocument();
+    // Only the sheet can be reached: the card is still there, but hidden and switched off.
+    await expect(canvas.getAllByRole('dialog', { name: notGame.name })).toHaveLength(1);
+    await expect(canvasElement.querySelector('.wv-panel')).toHaveAttribute('inert');
     await expect(canvas.getByRole('link', { name: /open the full/i })).toHaveAttribute('href', notGame.link);
     await expect(args.onTry).toHaveBeenLastCalledWith(true);
     await expect(canvas.getByRole('button', { name: /back/i })).toHaveFocus();
     // The "Opening..." message goes once the app has loaded.
     await waitFor(() => expect(canvas.queryByRole('status')).toBeNull());
-    // Tabbing on past the app comes back round to the bar instead of leaving the card.
-    canvasElement.querySelector<HTMLElement>('.wv-try > span')!.focus();
+    // Tabbing on past the app comes back round to the bar instead of leaving the sheet.
+    canvasElement.querySelector<HTMLElement>('.wv-sheet > span')!.focus();
     await waitFor(() => expect(canvas.getByRole('button', { name: /back/i })).toHaveFocus());
   },
 };
 
-/** Back and Escape both go from the app to its card. A click outside does nothing while an app is running. */
+/** Back and Escape both go from the app to its card. A click beside the sheet does nothing. Closing from the app closes the card too. */
 export const LeavingTheApp: Story = {
   args: { target: { ...plain(notGame), tryUrl: standIn }, onTry: fn() },
   parameters: { chromatic: { disableSnapshot: true } },
   play: async ({ canvas, canvasElement, args, userEvent }) => {
     const tryIt = () => canvas.getByRole('button', { name: /^try/i });
     await userEvent.click(tryIt());
-    await userEvent.click(canvasElement.querySelector('.wv-panel')!);
+    await userEvent.click(canvasElement.querySelector('.wv-app')!);
     await expect(canvas.getByTitle(/running live/i)).toBeInTheDocument();
+    await expect(args.onClose).not.toHaveBeenCalled();
 
     await userEvent.click(canvas.getByRole('button', { name: /back/i }));
     await expect(canvas.queryByTitle(/running live/i)).toBeNull();
@@ -147,5 +151,27 @@ export const Closing: Story = {
     await expect(args.onClose).toHaveBeenCalledTimes(2);
     await userEvent.click(canvasElement.querySelector('.wv-panel')!);
     await expect(args.onClose).toHaveBeenCalledTimes(3);
+  },
+};
+
+/** On its way out, the card can't be used, and it says when it's gone. It ends up off the screen, so it isn't snapshotted. */
+export const Leaving: Story = {
+  args: { target: 'about', leaving: true, onGone: fn() },
+  parameters: { chromatic: { disableSnapshot: true } },
+  play: async ({ canvasElement, args }) => {
+    await expect(canvasElement.querySelector('.wv-panel')).toHaveAttribute('inert');
+    await waitFor(() => expect(args.onGone).toHaveBeenCalledTimes(1), { timeout: 3000 });
+  },
+};
+
+/** With a village behind it, the card says how much of the window is left for the building, and points at it. */
+export const FromABuilding: Story = {
+  args: { target: plain(game), village: true, onPlace: fn(() => ({ x: 200, y: 200 })) },
+  play: async ({ canvas, canvasElement, args }) => {
+    await waitFor(() => expect(canvas.getByRole('dialog', { name: game.name })).toBeVisible());
+    const [free] = (args.onPlace as ReturnType<typeof fn>).mock.calls[0] as [{ w: number; h: number }];
+    await expect(free.w).toBeGreaterThan(0);
+    await expect(free.h).toBeGreaterThan(0);
+    await expect(canvasElement.querySelector('.wv-slot')).toHaveAttribute('data-roof');
   },
 };

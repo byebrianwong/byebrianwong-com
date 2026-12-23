@@ -6,13 +6,15 @@ import { parseHash, routeToHash } from "@/lib/arcadeRoute";
 import { WinterMusic, musicWanted, setMusicWanted } from "./music";
 import MusicButton from "./MusicButton";
 import { OPEN_CARD_EVENT } from "./openCard";
+import type { Area } from "./scene/camera";
 import type { VillageScene } from "./scene/village";
 import { ABOUT_ID, SPOTS, spotById } from "./spots";
 import WinterCard from "./WinterCard";
 
 /**
- * The winter village style of the site: a papier-mâché village seen from far
- * above, where every app is a building and the log cabin is About.
+ * The winter village style of the site: a pop-up book, open on a desk, where
+ * every app is a paper building and the log cabin is About. Opening one makes
+ * the building spring up, and its card folds out of the roof.
  *
  * The 3D scene (./scene) only draws; this component owns everything you read:
  * the hover tag, the cards, and a keyboard directory of every building
@@ -46,11 +48,15 @@ export default function WinterVillage() {
   const tag = useRef<HTMLDivElement>(null);
   const scene = useRef<VillageScene | null>(null);
   const pushed = useRef(false);
-  /** Whether an app has run inside the open card (see `close`). */
+  /** Whether an app has run over the open card (see `close`). */
   const tried = useRef(false);
   const [status, setStatus] = useState<Status>("loading");
   const [hover, setHover] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
+  // The card on screen. It outlives `open` by a moment, while it folds itself back into its building.
+  const [shown, setShown] = useState<{ id: string; leaving: boolean } | null>(null);
+  /** Whether an app is running over the open card right now. */
+  const [appOn, setAppOn] = useState(false);
   const [touched, setTouched] = useState(false);
   const music = useRef<WinterMusic | null>(null);
   const [playing, setPlaying] = useState(false);
@@ -88,7 +94,7 @@ export default function WinterVillage() {
   const close = useCallback(() => {
     // If we added the card's history entry, step back off it (popstate then closes the card),
     // so the back button doesn't have to chew through it later. Otherwise drop the hash in place.
-    // Also drop it in place if an app ran in the card: every link followed inside the app adds a
+    // Also drop it in place if an app ran over the card: every link followed inside the app adds a
     // history entry of its own, so stepping back would move the app back a page and leave the card open.
     if (pushed.current && !tried.current) {
       pushed.current = false;
@@ -131,11 +137,12 @@ export default function WinterVillage() {
         if (!alive || !host.current || !tag.current) return;
         const reduced = !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
         setStill(reduced);
-        made = new VillageScene(host.current, tag.current, {
+        made = await VillageScene.start(host.current, tag.current, {
           onHover: (id) => events.current.onHover(id),
           onOpen: (id) => events.current.onOpen(id),
           onInteract: () => events.current.onInteract(),
-        }, reduced);
+        }, reduced, () => alive);
+        if (!made) return;
         scene.current = made;
         setStatus("ready");
       } catch (err) {
@@ -151,8 +158,15 @@ export default function WinterVillage() {
   }, []);
 
   useEffect(() => {
-    scene.current?.setInteractive(!open);
-  }, [open, status]);
+    setShown((s) => (open ? { id: open, leaving: false } : s && { ...s, leaving: true }));
+  }, [open]);
+
+  // The card says how much room it leaves; the scene flies to the building and says where on the screen its roof will be.
+  const place = useCallback((id: string, free: Area) => scene.current?.open(id, free) ?? null, []);
+  const gone = useCallback(() => {
+    scene.current?.close();
+    setShown(null);
+  }, []);
 
   // Start the music on the first click, tap or key press (pointerup, not pointerdown: on a
   // touch screen only the lift counts as a gesture that may start sound).
@@ -187,10 +201,11 @@ export default function WinterVillage() {
     setPlaying(m.isPlaying);
   };
 
-  // The carols fade out while an app runs in its card, since many apps make sound of their own,
-  // and pick up again afterwards if they were playing. This doesn't change the visitor's saved choice.
+  // The carols fade out while an app runs, since many apps make sound of their own, and pick up
+  // again afterwards if they were playing. This doesn't change the visitor's saved choice.
   const hushed = useRef(false);
   const onTry = useCallback((on: boolean) => {
+    setAppOn(on);
     if (on) tried.current = true;
     const m = music.current;
     if (!m) return;
@@ -204,6 +219,11 @@ export default function WinterVillage() {
     setPlaying(m.isPlaying);
   }, []);
 
+  // Some apps are 3D scenes too. Stop drawing the village behind them, so they get the graphics chip to themselves.
+  useEffect(() => {
+    scene.current?.hold(appOn);
+  }, [appOn, status]);
+
   const lit = spotById(hover);
 
   return (
@@ -216,8 +236,8 @@ export default function WinterVillage() {
       {status === "loading" && <div className="wv-loading">Folding the village&hellip;</div>}
 
       <p className={"wv-hint" + (touched || open || status !== "ready" ? " gone" : "")} aria-hidden="true">
-        <span className="pointer-fine">Move your mouse to look around and scroll to zoom. Click a building to step inside{still ? "" : ", or anywhere else to throw a snowball"}.</span>
-        <span className="pointer-coarse">Drag to look around and pinch to zoom. Tap a building to step inside{still ? "" : ", or anywhere else to throw a snowball"}.</span>
+        <span className="pointer-fine">Scroll to zoom in and drag to look around. Click a building to open it{still ? "" : ", or anywhere else to throw a snowball"}.</span>
+        <span className="pointer-coarse">Pinch to zoom in and drag to look around. Tap a building to open it{still ? "" : ", or anywhere else to throw a snowball"}.</span>
       </p>
 
       <div
@@ -256,7 +276,18 @@ export default function WinterVillage() {
 
       <MusicButton playing={playing} onToggle={toggleMusic} />
 
-      {open && <WinterCard key={open} target={open === ABOUT_ID ? "about" : APPS.find((a) => a.id === open)!} onClose={close} onTry={onTry} />}
+      {shown && (
+        <WinterCard
+          key={shown.id}
+          target={shown.id === ABOUT_ID ? "about" : APPS.find((a) => a.id === shown.id)!}
+          onClose={close}
+          onPlace={(free) => place(shown.id, free)}
+          village={status === "ready"}
+          leaving={shown.leaving}
+          onGone={gone}
+          onTry={onTry}
+        />
+      )}
     </main>
   );
 }
