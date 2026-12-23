@@ -817,7 +817,7 @@ h1 .pop { color: #ffd23f; }
   .wv-pine { width: calc(54px * var(--s)); margin-left: calc(-27px * var(--s)); }
   /* the buttons stay in reach at the bottom of the screen while the card scrolls under them; the last shadow
      hides the words below them, down to the edge of the screen, and is cut off where the card ends */
-  .wv-card-text { clip-path: inset(-100vh -100vw -26px); }
+  .wv-leaf-bottom > .wv-face { overflow: visible clip; }
   .wv-actions, .wv-card-text > .wv-go { position: sticky; bottom: 18px; justify-self: stretch; text-align: center; }
   .wv-card-text > .wv-go { box-shadow: 0 4px 0 color-mix(in srgb, var(--acc) 80%, #000), 0 0 0 10px #f9f4e8, 0 32px 0 10px #f9f4e8; }
   .wv-actions { gap: 10px; margin-top: 6px; border-radius: 12px; background: #f9f4e8; box-shadow: 0 0 0 10px #f9f4e8, 0 32px 0 10px #f9f4e8; }
