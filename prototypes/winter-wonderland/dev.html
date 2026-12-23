@@ -1,0 +1,11 @@
+<!doctype html><meta charset="utf-8"><title>dev</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Caveat+Brush&family=Inter+Tight:wght@400;500;600&display=swap">
+<style>html,body{margin:0;height:100%}#h{position:fixed;inset:0}canvas{width:100%;height:100%;display:block}</style><div id="h"></div>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import { Stage } from "./kit/stage.js";
+const q = new URLSearchParams(location.search);
+await Promise.all(['400 40px "Caveat Brush"', '800 40px "Bricolage Grotesque"', '600 20px "Inter Tight"'].map((f) => document.fonts.load(f)));
+const t0 = performance.now(); const m = await import(`./scenes/${q.get("s")}.js`);
+try { window.st = new Stage(document.getElementById("h"), m.default, {}, { ratio: +(q.get("r") ?? 1) }); window.buildMs = performance.now() - t0; } catch (e) { console.error(e.stack); }
+</script>
