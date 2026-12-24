@@ -750,8 +750,7 @@ h1 .pop { color: #ffd23f; }
 .wv-actions > a > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* TRY IT HERE: the same button on light paper, so PLAY / LAUNCH stays the darker of the two */
 .wv-go-try { flex: none; border: 0; text-align: left; cursor: pointer; color: #2a2230; background: color-mix(in srgb, var(--acc) 34%, #fbf6ea); }
-/* a phone has no room to run an app over the card, and dragging in it would fight with the page: PLAY / LAUNCH only */
-@media (max-width: 820px), (pointer: coarse) { .wv-go-try { display: none; } }
+.wv-go .wv-newtab { display: none; }
 .wv-bio p { margin: 0 0 12px; font-size: 16.5px; line-height: 1.55; color: #3d3542; text-wrap: pretty; }
 .wv-bio p:last-child { margin-bottom: 0; }
 .wv-bio .ln { color: #b1323b; font-weight: 600; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; white-space: nowrap; }
@@ -816,9 +815,28 @@ h1 .pop { color: #ffd23f; }
   .wv-leaf-bottom > .wv-face { padding-top: 24px; }
   .wv-photo figcaption { left: 3%; right: 3%; font-size: 13.5px; bottom: 10px; }
   .wv-pine { width: calc(54px * var(--s)); margin-left: calc(-27px * var(--s)); }
-  /* the button stays in reach at the bottom of the screen while the card scrolls under it */
-  .wv-actions { display: contents; }
-  .wv-card-text .wv-go { position: sticky; bottom: 18px; justify-self: stretch; text-align: center; box-shadow: 0 4px 0 color-mix(in srgb, var(--acc) 80%, #000), 0 0 0 10px #f9f4e8; }
+  /* the buttons stay in reach at the bottom of the screen while the card scrolls under them; the last shadow
+     hides the words below them, down to the edge of the screen, and is cut off where the card ends */
+  .wv-leaf-bottom > .wv-face { overflow: visible clip; }
+  .wv-actions, .wv-card-text > .wv-go { position: sticky; bottom: 18px; justify-self: stretch; text-align: center; }
+  .wv-card-text > .wv-go { box-shadow: 0 4px 0 color-mix(in srgb, var(--acc) 80%, #000), 0 0 0 10px #f9f4e8, 0 32px 0 10px #f9f4e8; }
+  .wv-actions { gap: 10px; margin-top: 6px; border-radius: 12px; background: #f9f4e8; box-shadow: 0 0 0 10px #f9f4e8, 0 32px 0 10px #f9f4e8; }
+  .wv-actions > .wv-go { flex: 1 1 0; margin-top: 0; padding-inline: 10px; text-align: center; }
+  .wv-actions b { font-size: 17px; }
+  /* half a row is too narrow for the address, and the photo above has it already */
+  .wv-go .wv-where { display: none; }
+  .wv-go .wv-newtab { display: inline; }
+}
+/* a phone, either way up: the app gets the whole screen, and the bar's buttons are big enough for a thumb */
+@media (max-width: 820px), (max-height: 500px) {
+  .wv-app { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  .wv-sheet { width: 100%; padding: 0; border-radius: 0; box-shadow: none; }
+  .wv-sheet-bar { gap: 0; padding: 2px 4px; border-bottom: 1px solid #dccfb6; }
+  .wv-sheet-bar h2 { margin: 0 4px; font-size: 17px; }
+  .wv-sheet-btn { padding: 15px 10px; }
+  .wv-sheet-btn:focus-visible { outline-offset: -4px; }
+  /* the site's own buttons float above the village, so they would cover the bar */
+  body:has(.wv-app) .site-nav { visibility: hidden; }
 }
 @media (max-width: 560px) {
   .wv-hint { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 58px); max-width: calc(100vw - 32px); }

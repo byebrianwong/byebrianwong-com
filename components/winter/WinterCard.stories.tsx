@@ -104,6 +104,47 @@ export const Trying: Story = {
   },
 };
 
+/** A small phone. Storybook, the story tests and Chromatic each need telling. */
+const phone = {
+  globals: { viewport: { value: 'phone' } },
+  parameters: {
+    viewport: { options: { phone: { name: 'Phone', styles: { width: '360px', height: '760px' }, type: 'mobile' } } },
+    chromatic: { modes: { phone: { viewport: { width: 360, height: 760 } } } },
+  },
+} satisfies Partial<Story>;
+
+/** On a phone the two buttons share a row that stays at the bottom of the screen, and the address makes way for "new tab". */
+export const OnAPhone: Story = {
+  ...phone,
+  args: { target: plain(notGame) },
+  play: async ({ canvas }) => {
+    const tryIt = canvas.getByRole('button', { name: `Try ${notGame.name} here` });
+    const launch = canvas.getByRole('link', { name: /^launch/i });
+    await expect(window.innerWidth).toBe(360);
+    await expect(tryIt.offsetTop).toBe(launch.offsetTop);
+    // Neither button's words are cut off.
+    for (const b of [tryIt, launch]) await expect(b.scrollWidth).toBeLessThanOrEqual(b.clientWidth);
+    // The buttons are the last thing on the card to appear, after more than the second `waitFor` allows by itself.
+    await waitFor(() => expect(canvas.getByText(/^new tab/)).toBeVisible(), { timeout: 5000 });
+  },
+};
+
+/** On a phone the app fills the screen under the bar, whose buttons are big enough for a thumb. */
+export const TryingOnAPhone: Story = {
+  ...phone,
+  args: { target: { ...plain(notGame), tryUrl: standIn }, onTry: fn() },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: /^try/i }));
+    const frame = canvas.getByTitle(/running live/i);
+    await expect(frame.clientWidth).toBe(360);
+    await expect(frame.clientHeight).toBeGreaterThan(690);
+    const bar = canvasElement.querySelector<HTMLElement>('.wv-sheet-bar')!;
+    await expect(bar.scrollWidth).toBeLessThanOrEqual(bar.clientWidth);
+    for (const b of bar.querySelectorAll<HTMLElement>('.wv-sheet-btn')) await expect(b.offsetHeight).toBeGreaterThanOrEqual(44);
+    await waitFor(() => expect(canvas.queryByRole('status')).toBeNull());
+  },
+};
+
 /** Back and Escape both go from the app to its card. A click beside the sheet does nothing. Closing from the app closes the card too. */
 export const LeavingTheApp: Story = {
   args: { target: { ...plain(notGame), tryUrl: standIn }, onTry: fn() },
